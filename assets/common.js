@@ -1,0 +1,331 @@
+/* Shared by the tabs: the chart model built from data/charts.js + data/scores.js, the folder tree, the chart list dialog, helpers */
+(function () {
+  'use strict';
+  var C = window.RSM_CHARTS || { sides: [], chartTypes: [], diffLetters: '', clearMarks: [], djLevels: [], series: {}, songs: [], charts: [], groups: [] };
+  var S = window.RSM_SCORES || { scores: [], groups: [] };
+  /* DOUBLE BATTLE (data/db.js, null when the client doesn't show DB): the bests by category */
+  var D = window.RSM_DB || null;
+  var RSM = window.RSM = { tabs: {} };
+
+  /* DOUBLE BATTLE shown: the viewer's choice (remembered), shown at first when the export has it */
+  var DB_KEY = 'rsm.showDb';
+  RSM.hasDb = !!D;
+  RSM.showDb = RSM.hasDb;
+  try { var dbSaved = localStorage.getItem(DB_KEY); if (RSM.hasDb && (dbSaved === '0' || dbSaved === '1')) { RSM.showDb = dbSaved === '1'; } } catch (e) { /* no storage */ }
+  RSM.dbNames = {};
+  if (D) { D.categories.forEach(function (c) { RSM.dbNames[c[0]] = c[1]; }); }
+  RSM.isDb = function (side) { return RSM.dbNames.hasOwnProperty(side); };
+  /* The play sides of the score list and the statistics: SP, DP, then the DB categories when shown */
+  RSM.sides = function () { return ['SP', 'DP'].concat(RSM.showDb ? D.categories.map(function (c) { return c[0]; }) : []); };
+  RSM.sideName = function (side) { return RSM.dbNames[side] || side; };
+  /* The side buttons (data-v = side) */
+  RSM.sideButtons = function (el) {
+    el.innerHTML = RSM.sides().map(function (s) { return '<button type="button" data-v="' + s + '">' + RSM.esc(RSM.sideName(s)) + '</button>'; }).join('');
+  };
+
+  RSM.$ = function (id) { return document.getElementById(id); };
+  RSM.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  RSM.n0 = function (n) { return n.toLocaleString('ja-JP'); };
+  RSM.f2 = function (v) { return v.toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  RSM.chartTypes = C.chartTypes;
+  RSM.clearMarks = C.clearMarks;
+  RSM.djLevels = C.djLevels;
+  RSM.seriesName = function (no) { return C.series[no] || 'Ver.' + no; };
+
+  /* Clear mark → lamp color class */
+  var MARK_LAMP = { 'FAILED': 'F', 'ASSIST CLEAR': 'AC', 'EASY CLEAR': 'EC', 'CLEAR': 'NC', 'HARD CLEAR': 'HC', 'EXHARD CLEAR': 'EX', 'FULLCOMBO CLEAR': 'FC', 'PERFECT CLEAR': 'PFC' };
+  RSM.markClass = function (mark) { return MARK_LAMP[mark] ? 'lamp-' + MARK_LAMP[mark] : ''; };
+  RSM.played = function (r) { return r.cm !== 'NO PLAY' && r.cm !== 'LOCKED' && r.cm !== 'NOT DISPLAYED'; };
+  RSM.unlocked = function (r) { return r.cm !== 'LOCKED' && r.cm !== 'NOT DISPLAYED'; };
+
+  /* DJ POINT × 10000 from the EX score, the clear mark and the DJ LEVEL (HtmlExport.PageDjPoint) */
+  var LAMP_BONUS = { 'EASY CLEAR': 5, 'CLEAR': 10, 'HARD CLEAR': 20, 'EXHARD CLEAR': 25, 'FULLCOMBO CLEAR': 30, 'PERFECT CLEAR': 30 };
+  var GRADE_BONUS = { 'A': 10, 'AA': 15, 'AAA': 20, 'MAX': 20 };
+  function djPoint(ex, cm, dl) { return ex > 0 ? ex * (100 + (LAMP_BONUS[cm] || 0) + (GRADE_BONUS[dl] || 0)) : null; }
+
+  /* Charts: index = position in charts.js and scores.js.
+     charts.js songs: [id, title, artist, genre, series, BPM max, [side × 5 + chart type, level, notes, ...], BPM text]
+     scores.js: [clear mark, DJ LEVEL, EX, miss, clear rate × 100, clear count, play count, PG, GR, BAD, POOR, DJ POINT × 10000 override] */
+  function at(a, i) { return a && a[i] !== undefined ? a[i] : null; }
+  var nTypes = C.chartTypes.length;
+  RSM.charts = [];
+  C.songs.forEach(function (s) {
+    var song = {
+      songId: s[0], title: s[1], artist: at(s, 2) || '', genre: at(s, 3) || '', seriesNo: s[4],
+      seriesName: C.series[s[4]] || ('Ver.' + s[4]), bpmMax: at(s, 5) || 0, bpm: at(s, 7) != null ? s[7] : (s[5] ? String(s[5]) : '')
+    };
+    var list = s[6] || [];
+    for (var k = 0; k + 2 < list.length; k += 3) {
+      var i = RSM.charts.length, sc = S.scores[i] || [];
+      var side = C.sides[Math.floor(list[k] / nTypes)], typeIdx = list[k] % nTypes;
+      var cm = C.clearMarks[at(sc, 0)] || 'NO PLAY', dl = C.djLevels[at(sc, 1)] || 'NO PLAY', ex = at(sc, 2);
+      var djp = at(sc, 11) != null ? (sc[11] < 0 ? null : sc[11]) : djPoint(ex, cm, dl), rate = at(sc, 4);
+      var r = Object.create(song);
+      r.i = i; r.side = side; r.typeIdx = typeIdx; r.type = C.chartTypes[typeIdx]; r.diff = side + C.diffLetters.charAt(typeIdx);
+      r.level = list[k + 1]; r.notes = list[k + 2] || 0;
+      r.cm = cm; r.dl = dl; r.ex = ex; r.miss = at(sc, 3); r.rate = rate == null ? null : rate / 100; r.cc = at(sc, 5); r.pc = at(sc, 6);
+      r.pg = at(sc, 7); r.gr = at(sc, 8); r.bad = at(sc, 9); r.poor = at(sc, 10);
+      r.djp = djp == null ? null : djp / 10000; r.sdjp = null; r.best = false;
+      RSM.charts.push(r);
+    }
+  });
+  /* DOUBLE BATTLE charts: every SP chart once per category (notes × 2, shown as DBA ...). No DJ POINT or clear rate.
+     db.js scores: { code: [[SP chart index, clear mark, DJ LEVEL, EX, miss, clear count, play count, PG, GR, BAD, POOR]] } */
+  var dbOf = {};
+  if (D) {
+    var spCharts = RSM.charts.filter(function (r) { return r.side === 'SP'; });
+    D.categories.forEach(function (c) {
+      var code = c[0], best = {};
+      (D.scores[code] || []).forEach(function (a) { best[a[0]] = a; });
+      var map = dbOf[code] = {};
+      spCharts.forEach(function (sp) {
+        var sc = best[sp.i] || [], r = Object.create(Object.getPrototypeOf(sp));
+        var hidden = !RSM.unlocked(sp);
+        r.i = RSM.charts.length; r.side = code; r.sp = sp.i; r.typeIdx = sp.typeIdx; r.type = sp.type; r.diff = 'DB' + C.diffLetters.charAt(sp.typeIdx);
+        r.level = sp.level; r.notes = sp.notes * 2;
+        r.cm = hidden ? sp.cm : C.clearMarks[at(sc, 1)] || 'NO PLAY';
+        r.dl = hidden ? sp.dl : C.djLevels[at(sc, 2)] || 'NO PLAY';
+        r.ex = at(sc, 3); r.miss = at(sc, 4); r.rate = null; r.cc = at(sc, 5); r.pc = at(sc, 6);
+        r.pg = at(sc, 7); r.gr = at(sc, 8); r.bad = at(sc, 9); r.poor = at(sc, 10);
+        r.djp = null; r.sdjp = null; r.best = false;
+        map[sp.i] = r;
+        RSM.charts.push(r);
+      });
+    });
+  }
+
+  /* The song's DJ POINT (per play side) and the chart it comes from: highest DJ POINT, then the difficulty (as v_chart) */
+  var bySong = {};
+  RSM.charts.forEach(function (r) {
+    if (r.djp == null) { return; }
+    var k = r.songId + r.side;
+    var b = bySong[k];
+    if (!b || r.djp > b.djp || (r.djp === b.djp && r.diff < b.diff)) { bySong[k] = r; }
+  });
+  RSM.charts.forEach(function (r) {
+    var b = bySong[r.songId + r.side];
+    if (b) { r.sdjp = b.djp; r.best = b === r; }
+  });
+
+  /* Folder groups (charts.js: those that don't depend on the scores, scores.js: the others) in the client's order */
+  /* A folder: [id, name, gaps] (positive n: n after the previous index, from -1; negative -k: k more right after it),
+     + gaps of the SP charts DOUBLE BATTLE uses instead (MY FAVORITE: DB uses the DP favorites),
+     or [id, name, "cm" / "dl", clear mark / DJ LEVEL index] */
+  function fromGaps(gaps) {
+    var list = [], prev = -1;
+    gaps.forEach(function (t) {
+      if (t > 0) { prev += t; list.push(prev); } else { for (var k = 0; k < -t; k++) { list.push(++prev); } }
+    });
+    return list;
+  }
+  function folderCharts(f) {
+    if (typeof f[2] === 'string') {
+      var field = f[2], value = (field === 'cm' ? C.clearMarks : C.djLevels)[f[3]];
+      return RSM.charts.filter(function (r) { return r[field] === value; }).map(function (r) { return r.i; });
+    }
+    return fromGaps(f[2]);
+  }
+  RSM.groups = C.groups.concat(S.groups).sort(function (a, b) { return a.order - b.order; }).map(function (g) {
+    return { id: g.id, name: g.name, folders: g.folders.map(function (f) {
+      return { id: f[0], name: f[1], charts: folderCharts(f), dbCharts: Array.isArray(f[3]) ? fromGaps(f[3]) : null };
+    }) };
+  });
+  RSM.sideCharts = function (side) { return RSM.charts.filter(function (r) { return r.side === side; }); };
+  RSM.folderCharts = function (folder, side) {
+    /* DOUBLE BATTLE: the folders hold the SP charts (the clear mark / DJ LEVEL folders the DB charts themselves) */
+    var db = dbOf[side];
+    return (db && folder.dbCharts ? folder.dbCharts : folder.charts).map(function (i) { var r = RSM.charts[i]; return db && r && r.side === 'SP' ? db[i] : r; })
+      .filter(function (r) { return r && r.side === side; });
+  };
+  /* Folder key: g<group id> (every chart of the side) or f<folder id> */
+  RSM.findFolder = function (key) {
+    for (var i = 0; i < RSM.groups.length; i++) {
+      var g = RSM.groups[i];
+      if (key === 'g' + g.id) { return { group: g, folder: null }; }
+      for (var j = 0; j < g.folders.length; j++) { if (key === 'f' + g.folders[j].id) { return { group: g, folder: g.folders[j] }; } }
+    }
+    return null;
+  };
+  RSM.chartsOf = function (key, side) {
+    var f = RSM.findFolder(key);
+    return !f ? [] : f.folder ? RSM.folderCharts(f.folder, side) : RSM.sideCharts(side);
+  };
+  RSM.folderLabel = function (key) {
+    var f = RSM.findFolder(key);
+    return !f ? '' : f.folder ? f.group.name + ' / ' + f.folder.name : f.group.name + '（全譜面）';
+  };
+
+  /* Default order of the charts: title, then the chart type */
+  RSM.byTitle = function (a, b) {
+    var x = a.title.toLowerCase(), y = b.title.toLowerCase();
+    return x < y ? -1 : x > y ? 1 : a.typeIdx - b.typeIdx;
+  };
+
+  /* Folder tree: groups (click = every chart of the side) with their folders and counts. state = { sel, open };
+     count(folder): the number shown (default: the folder's charts of the side).
+     opts (曲スコア一覧): top = { key, label } a node above the groups, lamp(folder or null for top) = html put before the name */
+  RSM.folderTree = function (el, side, state, onPick, count, opts) {
+    var h = '<ul>';
+    if (opts && opts.top) {
+      h += '<li><div class="node"><span class="tw leaf"></span><button type="button" class="pick' + (state.sel === opts.top.key ? ' sel' : '')
+        + '" data-k="' + opts.top.key + '">' + (opts.lamp ? opts.lamp(null) : '') + RSM.esc(opts.top.label) + '</button></div></li>';
+    }
+    RSM.groups.forEach(function (g) {
+      var key = 'g' + g.id, open = !!state.open[g.id];
+      h += '<li><div class="node"><button type="button" class="tw" data-g="' + g.id + '">' + (open ? '▼' : '▶') + '</button>'
+        + '<button type="button" class="pick' + (state.sel === key ? ' sel' : '') + '" data-k="' + key + '">' + RSM.esc(g.name) + '</button></div>';
+      if (open) {
+        h += '<ul>';
+        g.folders.forEach(function (f) {
+          var fk = 'f' + f.id;
+          h += '<li><div class="node"><span class="tw leaf"></span><button type="button" class="pick' + (state.sel === fk ? ' sel' : '')
+            + '" data-k="' + fk + '">' + (opts && opts.lamp ? opts.lamp(f) : '') + RSM.esc(f.name) + '（' + (count ? count(f) : RSM.folderCharts(f, side).length) + '）</button></div></li>';
+        });
+        h += '</ul>';
+      }
+      h += '</li>';
+    });
+    el.innerHTML = h + '</ul>';
+    el.onclick = function (e) {
+      var t = e.target.closest('button');
+      if (!t) { return; }
+      if (t.dataset.g) {
+        state.open[t.dataset.g] = !state.open[t.dataset.g];
+        RSM.folderTree(el, side, state, onPick, count, opts);
+      } else if (t.dataset.k) {
+        onPick(t.dataset.k);
+      }
+    };
+  };
+
+  /* Segmented buttons: el's buttons with data-v */
+  RSM.seg = function (el, value, onChange) {
+    Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.classList.toggle('sel', b.dataset.v === value); });
+    el.onclick = function (e) {
+      var b = e.target.closest('button');
+      if (b && b.dataset.v !== value) { onChange(b.dataset.v); }
+    };
+  };
+
+  /* Sortable table: cols = [{ h, cls, key(r), html(r), td(r) }], state = { sort, desc }; rows already filtered */
+  RSM.table = function (table, cols, rows, state, onSort, rowClass) {
+    var dir = state.desc ? -1 : 1;
+    if (state.sort >= 0) {
+      var key = cols[state.sort].key;
+      rows = rows.slice().sort(function (a, b) {
+        var x = key(a), y = key(b);
+        var c = x < y ? -1 : x > y ? 1 : 0;
+        return c !== 0 ? c * dir : RSM.byTitle(a, b) * dir;
+      });
+    }
+    table.tHead.innerHTML = '<tr>' + cols.map(function (c, i) {
+      var arrow = state.sort === i ? ' <span class="arrow">' + (state.desc ? '▼' : '▲') + '</span>' : '';
+      return '<th data-c="' + i + '"' + (c.cls === 'r' || c.cls === 'c' ? ' class="' + c.cls + '"' : '') + '>' + c.h + arrow + '</th>';
+    }).join('') + '</tr>';
+    table.tBodies[0].innerHTML = rows.map(function (r) {
+      var rc = rowClass ? rowClass(r) : '';
+      return '<tr' + (rc ? ' class="' + rc + '"' : '') + '>' + cols.map(function (c) {
+        var cls = [c.cls || '', c.td ? c.td(r) : ''].join(' ').trim();
+        return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + c.html(r) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    table.tHead.onclick = function (e) {
+      var th = e.target.closest('th');
+      if (!th) { return; }
+      var c = Number(th.dataset.c);
+      state.desc = state.sort === c ? !state.desc : false;
+      state.sort = c;
+      onSort();
+    };
+  };
+
+  /* DJ LEVEL borders (DjLevelBorder in the client): level k (2 E .. 8 AAA) from EX × 9 ≥ max × k, F from 0, MAX = max */
+  var LEVEL_NAMES = ['F', '', 'E', 'D', 'C', 'B', 'A', 'AA', 'AAA', 'MAX'];
+  function border(notes, k) { return k === 0 ? 0 : k === 9 ? notes * 2 : Math.floor((notes * 2 * k + 8) / 9); }
+  /* AAA past the half way to MAX ("MAX-") */
+  RSM.maxMinus = function (r) { return r.dl === 'AAA' && r.ex != null && r.notes > 0 && r.ex * 18 >= r.notes * 2 * 17; };
+  /* Like the game: the nearer DJ LEVEL with the EX score above it ("AA+100") or short of it ("AAA-50"), "-" at MAX */
+  RSM.djPlusMinus = function (r) {
+    if (!RSM.played(r) || r.ex == null || r.notes <= 0) { return ''; }
+    var max = r.notes * 2, ex = r.ex;
+    if (ex >= max) { return '-'; }
+    var k = 8;
+    while (k >= 2 && ex * 9 < max * k) { k--; }
+    var low = k >= 2 ? k : 0, high = k >= 2 ? k + 1 : 2;
+    return ex * 18 >= max * (low + high) ? LEVEL_NAMES[high] + '-' + (border(r.notes, high) - ex) : LEVEL_NAMES[low] + '+' + (ex - border(r.notes, low));
+  };
+  /* Sort key: the EX score short of the next DJ LEVEL, MAX and not played last */
+  function nextGap(r) {
+    if (!RSM.played(r) || r.ex == null || r.notes <= 0) { return 1e9; }
+    var max = r.notes * 2;
+    for (var k = 2; k <= 8; k++) { if (r.ex * 9 < max * k) { return border(r.notes, k) - r.ex; } }
+    return r.ex >= max ? 1e9 - 1 : max - r.ex;
+  }
+
+  /* Columns of a chart (the score list and the chart list dialog) */
+  function dash(r, v) { return RSM.played(r) ? (v == null ? '-' : v) : ''; }
+  function djp(v, best) { return v == null ? '' : v.toFixed(2) + (best ? '*' : ''); }
+  RSM.col = {
+    title: { h: '曲名', cls: 'title', key: function (r) { return r.title.toLowerCase(); }, html: function (r) { return '<span title="' + RSM.esc(r.title) + '">' + RSM.esc(r.title) + '</span>'; } },
+    artist: { h: 'アーティスト', cls: 'artist', key: function (r) { return r.artist.toLowerCase(); }, html: function (r) { return RSM.esc(r.artist); } },
+    bpm: { h: 'BPM', cls: 'r', key: function (r) { return r.bpmMax; }, html: function (r) { return RSM.esc(r.bpm); } },
+    series: { h: '登場作品', key: function (r) { return r.seriesNo; }, html: function (r) { return RSM.esc(r.seriesName); } },
+    type: { h: '譜面', key: function (r) { return r.typeIdx; }, html: function (r) { return r.type; } },
+    level: { h: 'Lv', cls: 'r', key: function (r) { return r.level; }, html: function (r) { return r.level; } },
+    rate: { h: 'クリアレート', cls: 'r', key: function (r) { return r.rate == null ? -1 : r.rate; }, html: function (r) { return r.rate == null ? '' : r.rate.toFixed(2) + '%'; } },
+    mark: { h: 'クリアマーク', key: function (r) { return RSM.clearMarks.indexOf(r.cm); }, html: function (r) { return r.cm; }, td: function (r) { return RSM.markClass(r.cm); } },
+    djLevel: { h: 'DJ LEVEL', key: function (r) { return RSM.djLevels.indexOf(r.dl); }, html: function (r) { return r.dl; }, td: function (r) { return RSM.maxMinus(r) ? 'maxm' : ''; } },
+    djpm: { h: 'DJ LEVEL±', key: nextGap, html: RSM.djPlusMinus },
+    ex: { h: 'EXスコア', cls: 'r', key: function (r) { return r.ex == null ? -1 : r.ex; }, html: function (r) { return RSM.played(r) && r.ex != null ? r.ex : ''; } },
+    count: { h: 'クリア/プレー', cls: 'r', key: function (r) { return r.pc == null ? -1 : r.pc; }, html: function (r) { return r.pc > 0 ? r.cc + '/' + r.pc : ''; } },
+    pg: { h: 'PG', cls: 'r', key: function (r) { return r.pg == null ? -1 : r.pg; }, html: function (r) { return dash(r, r.pg); } },
+    gr: { h: 'GR', cls: 'r', key: function (r) { return r.gr == null ? -1 : r.gr; }, html: function (r) { return dash(r, r.gr); } },
+    miss: { h: 'ミスカウント', cls: 'r', key: function (r) { return r.miss == null ? 1e9 : r.miss; }, html: function (r) { return dash(r, r.miss); } },
+    bad: { h: 'BAD', cls: 'r', key: function (r) { return r.bad == null ? -1 : r.bad; }, html: function (r) { return dash(r, r.bad); } },
+    poor: { h: 'POOR', cls: 'r', key: function (r) { return r.poor == null ? -1 : r.poor; }, html: function (r) { return dash(r, r.poor); } },
+    djp: { h: 'DJ POINT', cls: 'r', key: function (r) { return r.djp == null ? -1 : r.djp; }, html: function (r) { return djp(r.djp, r.best); } },
+    sdjp: { h: '曲DJP', cls: 'r', key: function (r) { return r.sdjp == null ? -1 : r.sdjp; }, html: function (r) { return djp(r.sdjp, false); } }
+  };
+  RSM.dimRow = function (r) { return RSM.unlocked(r) ? '' : 'dim'; };
+
+  /* Chart list dialog (a statistics cell; the AC比較 lamp table passes its own columns and row class) */
+  var dlgState = { sort: -1, desc: false }, dlgRows = [];
+  var DLG_COLS = ['title', 'type', 'level', 'series', 'rate', 'mark', 'djLevel', 'ex', 'djp', 'count', 'miss'].map(function (k) { return RSM.col[k]; });
+  var dlgCols = DLG_COLS, dlgRowClass = RSM.dimRow;
+  function renderDialog() { RSM.table(RSM.$('dlgTable'), dlgCols, dlgRows, dlgState, renderDialog, dlgRowClass); }
+  RSM.showCharts = function (title, rows, cols, rowClass) {
+    dlgCols = cols || DLG_COLS;
+    dlgRowClass = cols ? rowClass : RSM.dimRow;
+    dlgRows = rows.slice().sort(RSM.byTitle);
+    dlgState = { sort: -1, desc: false };
+    RSM.$('dlgTitle').textContent = title + '（' + rows.length + ' 譜面）';
+    renderDialog();
+    RSM.$('dialog').hidden = false;
+    RSM.$('dialog').querySelector('.dlg-body').scrollTop = 0;
+  };
+  function closeDialog() { RSM.$('dialog').hidden = true; }
+  RSM.$('dlgClose').addEventListener('click', closeDialog);
+  RSM.$('dialog').addEventListener('click', function (e) { if (e.target === this) { closeDialog(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !RSM.$('dialog').hidden) { closeDialog(); } });
+
+  /* The DOUBLE BATTLE check in the header: shown when the export has DB; a change reloads the page */
+  if (RSM.hasDb) {
+    RSM.$('db-toggle').hidden = false;
+    RSM.$('db-show').checked = RSM.showDb;
+    RSM.$('db-show').addEventListener('change', function () {
+      try { localStorage.setItem(DB_KEY, this.checked ? '1' : '0'); } catch (e) { /* only for this visit */ }
+      location.reload();
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.db-only'), function (el) { if (!RSM.showDb) { el.remove(); } });
+
+  /* The address: #<tab>/<arg>/... ; tabs call RSM.setHash when their state changes */
+  RSM.setHash = function (parts) {
+    var h = parts.filter(function (p) { return p != null && p !== ''; }).join('/');
+    history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+  };
+})();

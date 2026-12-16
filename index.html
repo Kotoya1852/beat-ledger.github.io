@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>INFINITAS スコア DJ KOTOYA C-5037-6153-9723</title>
+<link rel="stylesheet" href="assets/app.css?v=c632732673">
+</head>
+<body>
+<header class="head">
+  <h1 id="title">INFINITAS スコア</h1>
+  <span id="dj" class="dj"></span>
+  <div id="meta" class="meta"></div>
+  <label id="db-toggle" class="db-toggle" hidden title="DOUBLE BATTLE の部門ごとの曲スコア一覧・統計と、自己ベスト更新の DB のプレーを出します（この選択はブラウザに覚えます）"><input type="checkbox" id="db-show"> DOUBLE BATTLE を表示</label>
+</header>
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="scores">曲スコア一覧</button>
+  <button type="button" data-tab="pb">自己ベスト更新</button>
+  <button type="button" data-tab="stats">統計</button>
+  <button type="button" data-tab="ac">AC比較</button>
+</nav>
+
+<section id="tab-scores" class="tab" hidden>
+  <div class="filters">
+    <span class="seg" id="sl-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
+    <span class="seg" id="sl-scope" aria-label="譜面"></span>
+    <input id="sl-search" type="search" placeholder="曲名・アーティストで絞り込み">
+    <span class="lampopts">フォルダランプ:
+      <label title="フォルダのクリアランプの横に、フォルダの DJ LEVEL（いちばん低い譜面のもの）を出します"><input type="checkbox" id="sl-dj" checked> DJ LEVEL</label>
+      <label title="FAILED・EXHARD・FULLCOMBO のランプを点滅・虹色に光らせます"><input type="checkbox" id="sl-anim" checked> 光らせる</label>
+    </span>
+  </div>
+  <div class="body">
+    <nav id="sl-tree" class="tree" aria-label="フォルダ"></nav>
+    <section class="listwrap">
+      <table id="sl-list"><thead></thead><tbody></tbody></table>
+      <p id="sl-empty" class="empty" hidden></p>
+    </section>
+  </div>
+  <footer id="sl-summary" class="summary"></footer>
+</section>
+
+<section id="tab-pb" class="tab" hidden>
+  <div class="filters">
+    <select id="pb-period" class="narrow-only" aria-label="期間"></select>
+    <label><span class="wide-only">種別 </span><select id="pb-side" aria-label="種別"><option value="">すべて</option><option>SP</option><option>DP</option><option value="DB" class="db-only">DB</option></select></label>
+    <button type="button" id="pb-more" class="narrow-only more" aria-expanded="false">絞り込み ▼</button>
+    <div class="extra">
+    <input id="pb-search" type="search" placeholder="曲名・コメントで絞り込み">
+    <span class="kinds">更新:
+      <label class="k-lamp"><input type="checkbox" id="pb-kLamp" checked> クリアランプ</label>
+      <label class="k-grade"><input type="checkbox" id="pb-kGrade" checked> DJレベル</label>
+      <label class="k-ex"><input type="checkbox" id="pb-kEx" checked> EXスコア</label>
+      <label class="k-miss"><input type="checkbox" id="pb-kMiss" checked> ミスカウント</label>
+    </span>
+    <label><input type="checkbox" id="pb-kFirst"> 初記録も含める</label>
+    <label title="そのプレーで更新しなかった欄に、比べた自己ベストを灰色で並べます"><input type="checkbox" id="pb-showBest"> 自己ベストを併記</label>
+    <span id="pb-baseline" class="note"></span>
+    </div>
+  </div>
+  <div class="body">
+    <nav id="pb-tree" class="tree" aria-label="期間"></nav>
+    <section class="listwrap">
+      <table id="pb-list"><thead></thead><tbody></tbody></table>
+      <p id="pb-empty" class="empty" hidden>該当する更新はありません。</p>
+    </section>
+  </div>
+  <footer id="pb-summary" class="summary"></footer>
+</section>
+
+<section id="tab-stats" class="tab" hidden>
+  <div class="filters">
+    <span class="seg" id="st-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
+    <span class="seg" id="st-view">
+      <button type="button" data-v="overall">全体（譜面種別）</button><button type="button" data-v="level">Lv別</button><button type="button" data-v="series">シリーズ別</button><button type="button" data-v="folder">フォルダ×譜面種別</button>
+    </span>
+    <label><input type="checkbox" id="st-locked"> 割合の分母に未解禁の譜面を含める</label>
+    <label><input type="checkbox" id="st-transpose"> 縦横を入れ替える</label>
+  </div>
+  <div class="body">
+    <nav id="st-tree" class="tree" aria-label="フォルダ" hidden></nav>
+    <section class="listwrap">
+      <p id="st-caption" class="caption"></p>
+      <table id="st-table" class="stats"></table>
+    </section>
+  </div>
+  <footer class="summary">割合の「以上」は上位のマークを含む累計。数値をクリックすると対象の譜面一覧。
+    DJ POINT = EXスコア ×（100 + クリアランプ補正 + DJ LEVEL補正）÷ 10000。クリアランプ補正: EASY 5 / CLEAR 10 / HARD 20 / EXHARD 25 / FULLCOMBO・PERFECT 30、DJ LEVEL補正: A 10 / AA 15 / AAA 20。
+    曲の DJ POINT は同じ曲の譜面のうち最高のもの。「曲ごとの最高譜面のみ」の Total がゲーム内の DJ POINT（SP/DP 別）に相当。</footer>
+</section>
+
+<section id="tab-ac" class="tab" hidden>
+  <div class="filters">
+    <label>AC <select id="ac-ver"></select></label>
+    <span class="seg" id="ac-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
+    <span class="seg" id="ac-scope" aria-label="譜面"></span>
+    <label>絞り込み <select id="ac-preset"></select></label>
+    <label><input type="checkbox" id="ac-played" checked> 片方が NO PLAY の譜面を除く</label>
+    <label><input type="checkbox" id="ac-hidden"> INF の未解禁・非表示（LOCKED・NOT DISPLAYED）の譜面も INF にあるものとして数える</label>
+    <input id="ac-search" type="search" placeholder="曲名で絞り込み">
+    <span class="seg" id="ac-view"><button type="button" data-v="list">譜面一覧（左 INF・右 AC）</button><button type="button" data-v="cross">ランプ対照表</button></span>
+    <span id="ac-info" class="note"></span>
+  </div>
+  <div id="ac-side-summary" class="subsummary"></div>
+  <div id="ac-record" class="subsummary"></div>
+  <div class="body">
+    <nav id="ac-tree" class="tree" aria-label="フォルダ"></nav>
+    <section class="listwrap">
+      <table id="ac-list"><thead></thead><tbody></tbody></table>
+      <p id="ac-cross-note" class="caption" hidden>縦: INF のクリアマーク、横: AC のクリアマーク。緑 = INF の方が良い、赤 = AC の方が良い、灰色 = 同じ（PERFECT は FULLCOMBO と同じ扱い）。数値をクリックすると対象の譜面一覧</p>
+      <table id="ac-cross" class="stats" hidden></table>
+      <p id="ac-empty" class="empty" hidden></p>
+    </section>
+  </div>
+  <footer class="summary"><span id="ac-summary"></span><br>
+    フォルダの件数は絞り込みのとおりに数えます（Lv・シリーズは INF の値。AC だけの譜面は AC の値）。クリアマークのフォルダは INF のクリアマークです。INF の PERFECT は FULLCOMBO と同じに比べます（AC の CSV に PERFECT は無い）。
+    AC の EX スコアが空欄の譜面は、そのバージョンでプレーしていない譜面（ランプだけが前作から引き継がれている）です。</footer>
+</section>
+
+<div id="lightbox" class="lightbox" hidden>
+  <div class="lb-bar">
+    <div class="lb-text">
+      <div id="lbTitle" class="lb-title"></div>
+      <div id="lbSummary" class="lb-summary"></div>
+      <div id="lbComment" class="lb-comment" hidden></div>
+      <div id="lbCaption" class="lb-caption"></div>
+    </div>
+    <button id="lbPrev" type="button" title="前（←）">◀</button>
+    <button id="lbNext" type="button" title="次（→）">▶</button>
+    <button id="lbClose" type="button" title="閉じる（Esc）">✕</button>
+  </div>
+  <div class="lb-image"><img id="lbImg" alt=""></div>
+</div>
+<div id="dialog" class="dialog" hidden>
+  <div class="dlg-box">
+    <div class="dlg-bar"><span id="dlgTitle"></span><button id="dlgClose" type="button" title="閉じる（Esc）">✕</button></div>
+    <div class="dlg-body"><table id="dlgTable"><thead></thead><tbody></tbody></table></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript><p class="empty">表示には JavaScript が必要です。</p></noscript>
+<script src="data/meta.js?v=1541cbf1e5"></script>
+<script src="data/charts.js?v=e32b91acc4"></script>
+<script src="data/scores.js?v=83b0a7ad6a"></script>
+<script src="data/pb.js?v=f3d6e72ab2"></script>
+<script src="data/ac.js?v=68e012513a"></script>
+<script src="data/db.js?v=e6af7beb64"></script>
+<script src="assets/common.js?v=3a9dce82cb"></script>
+<script src="assets/pb.js?v=a96ba9fafa"></script>
+<script src="assets/scores.js?v=ec04ddc879"></script>
+<script src="assets/stats.js?v=c914b2aa8b"></script>
+<script src="assets/accompare.js?v=585439a1f5"></script>
+<script src="assets/app.js?v=9c4d28b7ac"></script>
+</body>
+</html>
