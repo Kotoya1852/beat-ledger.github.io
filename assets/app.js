@@ -6,9 +6,50 @@
   var TABS = ['scores', 'pb', 'stats', 'ac'];
   var DEFAULT_TAB = 'pb';
 
-  $('title').textContent = M.title || 'INFINITAS スコア';
+  /* A phone has the header on one line: 「INFINITAS DJ 名前 2026/12/15 時点」, and a tap on the DJ name copies the INFINITAS ID */
+  var title = M.title || 'INFINITAS スコア';
+  $('title').innerHTML = RSM.esc(title).replace(/ スコア$/, '<span class="wide-only"> スコア</span>');
   $('dj').textContent = M.djName ? 'DJ ' + M.djName : '';
-  $('meta').textContent = [M.player, M.lastPlay ? '最終プレー ' + M.lastPlay : ''].filter(Boolean).join('　/　');
+  var wideMeta = [M.player, M.lastPlay ? '最終プレー ' + M.lastPlay : ''].filter(Boolean).join('　/　');
+  var narrowMeta = [M.djName ? '' : M.player, M.lastPlay ? M.lastPlay + ' 時点' : ''].filter(Boolean).join('　');
+  $('meta').innerHTML = '<span class="wide-only">' + RSM.esc(wideMeta) + '</span><span class="narrow-only">' + RSM.esc(narrowMeta) + '</span>';
+  if (M.djName && M.player) {
+    $('dj').classList.add('idcopy');
+    $('dj').title = 'タップで INFINITAS ID（' + M.player + '）をコピー';
+    $('dj').addEventListener('click', function () {
+      RSM.copyText(M.player, function (ok) { RSM.toast(ok ? 'INFINITAS ID ' + M.player + ' をコピーしました' : 'INFINITAS ID: ' + M.player); });
+    });
+  }
+
+  /* The bar between the folder/period tree and the list: dragged to change the tree's width, kept per tab in the viewer's browser
+     (wide screens only; a double click goes back to the first width) */
+  ['sl-tree', 'pb-tree', 'ac-tree'].forEach(function (id) {
+    var tree = $(id), key = 'rsm.tree.' + id, bar = document.createElement('div');
+    bar.className = 'treesplit';
+    bar.title = 'ドラッグで幅を変えます（ダブルクリックで元に戻す）';
+    tree.parentNode.insertBefore(bar, tree.nextSibling);
+    function apply(w) { if (w) { tree.style.setProperty('--tree-w', w + 'px'); } else { tree.style.removeProperty('--tree-w'); } }
+    try { apply(parseInt(localStorage.getItem(key), 10) || 0); } catch (e) { }
+    var dragging = false, w = 0;
+    bar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) { return; }
+      dragging = true; bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', function (e) {
+      if (!dragging) { return; }
+      var rect = tree.parentNode.getBoundingClientRect();
+      w = Math.round(Math.max(120, Math.min(rect.width * 0.6, e.clientX - tree.getBoundingClientRect().left)));
+      apply(w);
+    });
+    function end() {
+      if (!dragging) { return; }
+      dragging = false; bar.classList.remove('drag');
+      try { if (w) { localStorage.setItem(key, String(w)); } } catch (e) { }
+    }
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
+    bar.addEventListener('dblclick', function () { w = 0; apply(0); try { localStorage.removeItem(key); } catch (e) { } });
+  });
 
   var current = null;
   function route() {

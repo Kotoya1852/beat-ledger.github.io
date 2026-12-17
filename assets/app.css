@@ -49,6 +49,12 @@ body {
 .dj:empty { display: none; }
 .meta { color: var(--muted); font-size: 12px; }
 .db-toggle { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--link, #2a6fdb); text-decoration: underline; cursor: pointer; }
+.tree .sec { color: var(--muted); font-size: 12px; padding: 6px 0 2px 4px; white-space: nowrap; }
+.dlg-box.small { width: min(640px, 100% - 16px); height: auto; max-height: min(560px, 100% - 16px); }
+.dlg-body.text { padding: 4px 16px 12px; line-height: 1.6; }
+.dlg-body.text li { margin: 6px 0; }
+.dlg-body.text .note { color: var(--muted); font-size: 12px; }
 
 .tabs { display: flex; gap: 2px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tabs button {
@@ -91,10 +97,17 @@ body {
 
 .body { flex: 1; display: flex; min-height: 0; }
 .tree {
-  flex: 0 0 220px; padding: 8px 4px; border-right: 1px solid var(--line);
+  flex: 0 0 var(--tree-w, 220px); min-width: 0; padding: 8px 4px; border-right: 1px solid var(--line);
   background: var(--panel); overflow-y: auto;
 }
 .tree[hidden] { display: none; }
+.treesplit { display: none; }
+@media (min-width: 761px) {
+  /* The bar between the tree and the list (dragged to change the tree's width) */
+  .treesplit { display: block; flex: 0 0 5px; margin-left: -1px; background: var(--line); cursor: col-resize; touch-action: none; }
+  .treesplit:hover, .treesplit.drag { background: var(--accent); }
+  .tree[hidden] + .treesplit, #tab-pb.viewing .treesplit { display: none; }
+}
 .tree ul { list-style: none; margin: 0; padding-left: 14px; }
 .tree > ul { padding-left: 0; }
 .tree li { margin: 1px 0; }
@@ -156,6 +169,7 @@ tr.dim td { color: var(--muted); }
 td.upd { font-weight: 700; }
 td.comment span { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 td .best { color: var(--muted); font-weight: 400; }
+td .bestmark { display: inline-block; margin-left: 3px; padding: 0 2px; font-size: 0.85em; font-weight: 400; cursor: pointer; }
 td.ex.upd { background: var(--ex); }
 td.miss.upd { background: var(--miss); }
 td.grade.upd { background: var(--grade); }
@@ -221,9 +235,11 @@ table.stats td.x-inf:hover, table.stats td.x-ac:hover, table.stats td.x-same:hov
 .summary { padding: 6px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
 .lightbox {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, .88); display: flex; flex-direction: column; z-index: 20;
+  position: fixed; inset: 0; background: rgba(0, 0, 0, .78); display: flex; flex-direction: column; z-index: 20;
 }
 .lightbox[hidden] { display: none; }
+/* The page shows faintly through the overlay; the texts at the top on a darker band to stay readable */
+.lightbox:not(.docked) .lb-bar { background: rgba(0, 0, 0, .55); }
 .lb-bar { display: flex; align-items: flex-start; gap: 6px; padding: 8px 12px; color: #fff; }
 /* Song [chart], the update in short and the date: wraps on a phone */
 .lb-text { flex: 1; min-width: 0; }
@@ -240,6 +256,38 @@ table.stats td.x-inf:hover, table.stats td.x-ac:hover, table.stats td.x-same:hov
 .lb-bar button:disabled { opacity: .35; cursor: default; }
 .lb-image { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 8px 8px; }
 .lb-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* 自己ベスト更新: rows chosen for a link to several, the bar of the choice, and the view of several with the result screen docked */
+tr.chosen td:not(.upd) { background: var(--select); }
+tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.chk { display: none; }
+#tab-pb.picking .chk { display: inline-block; width: 1.3em; }
+.chk::before { content: '☐'; }
+tr.chosen .chk::before { content: '☑'; }
+#tab-pb.picking #pb-list tbody tr { user-select: none; }
+#pb-pickmode.on { background: var(--select); font-weight: 600; }
+.selbar {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 15; max-width: calc(100% - 16px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 6px;
+  background: #1f2328; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); font-size: 13px;
+}
+.selbar[hidden], .viewbar[hidden] { display: none; }
+.selbar button { background: #333; color: #fff; border: 1px solid #555; border-radius: 3px; font: inherit; padding: 3px 10px; cursor: pointer; }
+#tab-pb.selecting .listwrap { padding-bottom: 56px; }
+.viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 16px; background: var(--target); border-bottom: 1px solid var(--line); }
+#tab-pb.viewing .filters, #tab-pb.viewing #pb-tree, #tab-pb.viewing .selbar { display: none; }
+.lightbox.docked { position: static; flex: 0 0 50%; min-width: 0; z-index: auto; background: #1b1b1b; }
+/* 上下に並べる (the default, only while viewing the chosen updates; the full list keeps the tree on the left): the list above the result screen. The bar between them is dragged to size them (wide screens; a phone has the
+   screen above the list) */
+.split { display: none; }
+@media (min-width: 761px) {
+  #tab-pb.stack.viewing .body { flex-direction: column; }
+  #tab-pb.stack.viewing .lightbox.docked { flex: 0 0 50%; min-height: 0; }
+  .split.on { display: block; flex: 0 0 6px; background: var(--line); cursor: col-resize; touch-action: none; }
+  #tab-pb.stack.viewing .split.on { cursor: row-resize; }
+  .split.on:hover, .split.drag { background: var(--accent); }
+}
+#tab-pb.viewing #pb-list tbody tr[data-i] { cursor: pointer; }
 
 .dialog { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .dialog[hidden] { display: none; }
@@ -262,7 +310,16 @@ table.stats td.x-inf:hover, table.stats td.x-ac:hover, table.stats td.x-same:hov
   .head { padding-top: 6px; }
   .head h1 { font-size: 17px; }
   .dj { font-size: 15px; }
+  .head { gap: 4px 10px; }
+  .dj.idcopy { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
   .narrow-only { display: inline-block; }
+  .viewbar { padding: 6px 10px; gap: 6px 8px; }
+  /* The updates on a phone: a shorter song title, and no 表示 column (a tap on the row shows the result) */
+  /* A smaller font and padding, and a shorter song title, so that the lamp and the head of DJ LEVEL show without scrolling */
+  #pb-list { font-size: 13px; }
+  #pb-list th, #pb-list td { padding-left: 3px; padding-right: 3px; }
+  #pb-list td.title { max-width: max(6em, calc(100vw - 222px)); }
+  #pb-list th:nth-child(2), #pb-list td:nth-child(2) { display: none; }
   .wide-only { display: none; }
   /* The filters as wide as the screen (the table is wider and scrolls) */
   #tab-pb .filters { max-width: 100vw; gap: 6px 8px; }
@@ -270,4 +327,8 @@ table.stats td.x-inf:hover, table.stats td.x-ac:hover, table.stats td.x-same:hov
   #tab-pb .tree { display: none; }
   #tab-pb .extra { display: none; flex-wrap: wrap; gap: 6px 14px; align-items: center; width: 100%; }
   #tab-pb .filters.open .extra { display: flex; }
+  /* The view of several on a phone: the result screen above the list, staying while the list scrolls */
+  .lightbox.docked { position: sticky; top: 0; order: -1; flex: none; max-height: 60vh; z-index: 3; }
+  .lightbox.docked .lb-image { flex: none; }
+  .lightbox.docked .lb-image img { max-height: calc(60vh - 90px); }
 }

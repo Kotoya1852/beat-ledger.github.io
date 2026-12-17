@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>INFINITAS スコア DJ KOTOYA C-5037-6153-9723</title>
-<link rel="stylesheet" href="assets/app.css?v=c632732673">
+<link rel="stylesheet" href="assets/app.css?v=6028c33af9">
 </head>
 <body>
 <header class="head">
   <h1 id="title">INFINITAS スコア</h1>
   <span id="dj" class="dj"></span>
   <div id="meta" class="meta"></div>
-  <label id="db-toggle" class="db-toggle" hidden title="DOUBLE BATTLE の部門ごとの曲スコア一覧・統計と、自己ベスト更新の DB のプレーを出します（この選択はブラウザに覚えます）"><input type="checkbox" id="db-show"> DOUBLE BATTLE を表示</label>
+  <button type="button" id="tables-about" class="linkbtn" hidden title="外部難易度表の出典と謝辞">難易度表について</button>
+  <label id="db-toggle" class="db-toggle" hidden title="DOUBLE BATTLE の部門ごとの曲スコア一覧・統計と、自己ベスト更新の DB のプレーを出します（この選択はブラウザに覚えます）"><input type="checkbox" id="db-show"> <span class="wide-only">DOUBLE BATTLE を表示</span><span class="narrow-only">DB表示</span></label>
 </header>
 <nav class="tabs" id="tabs">
   <button type="button" data-tab="scores">曲スコア一覧</button>
@@ -46,6 +47,7 @@
     <select id="pb-period" class="narrow-only" aria-label="期間"></select>
     <label><span class="wide-only">種別 </span><select id="pb-side" aria-label="種別"><option value="">すべて</option><option>SP</option><option>DP</option><option value="DB" class="db-only">DB</option></select></label>
     <button type="button" id="pb-more" class="narrow-only more" aria-expanded="false">絞り込み ▼</button>
+    <button type="button" id="pb-pickmode" class="more" title="タップで行を選び、選んだ分だけのリンクを作ります（PC では Ctrl+クリック・Shift+クリックでも選べます）">選択</button>
     <div class="extra">
     <input id="pb-search" type="search" placeholder="曲名・コメントで絞り込み">
     <span class="kinds">更新:
@@ -59,6 +61,12 @@
     <span id="pb-baseline" class="note"></span>
     </div>
   </div>
+  <div id="pb-viewbar" class="viewbar" hidden>
+    <span id="pb-viewtext"></span>
+    <button type="button" id="pb-viewcopy" class="more"><span class="wide-only">リンクをコピー</span><span class="narrow-only">リンクコピー</span></button>
+    <button type="button" id="pb-layout" class="more wide-only" title="一覧とリザルト画像の並べ方を切り替えます">左右に並べる</button>
+    <button type="button" id="pb-viewexit" class="more"><span class="wide-only">すべての更新に戻る</span><span class="narrow-only">全件に戻る</span></button>
+  </div>
   <div class="body">
     <nav id="pb-tree" class="tree" aria-label="期間"></nav>
     <section class="listwrap">
@@ -67,6 +75,12 @@
     </section>
   </div>
   <footer id="pb-summary" class="summary"></footer>
+  <div id="pb-selbar" class="selbar" hidden>
+    <span id="pb-selcount"></span>
+    <button type="button" id="pb-selcopy">リンクをコピー</button>
+    <button type="button" id="pb-selshow">選んだ分だけ表示</button>
+    <button type="button" id="pb-selclear">解除</button>
+  </div>
 </section>
 
 <section id="tab-stats" class="tab" hidden>
@@ -118,6 +132,7 @@
     AC の EX スコアが空欄の譜面は、そのバージョンでプレーしていない譜面（ランプだけが前作から引き継がれている）です。</footer>
 </section>
 
+<div id="pb-split" class="split" title="ドラッグで一覧と画像の大きさを変えます（ダブルクリックで元に戻す）"></div>
 <div id="lightbox" class="lightbox" hidden>
   <div class="lb-bar">
     <div class="lb-text">
@@ -138,6 +153,12 @@
     <div class="dlg-body"><table id="dlgTable"><thead></thead><tbody></tbody></table></div>
   </div>
 </div>
+<div id="tablesDialog" class="dialog" hidden>
+  <div class="dlg-box small">
+    <div class="dlg-bar"><span>難易度表について</span><button id="tablesClose" type="button" title="閉じる（Esc）">✕</button></div>
+    <div class="dlg-body text" id="tablesBody"></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" hidden></div>
 <noscript><p class="empty">表示には JavaScript が必要です。</p></noscript>
 <script src="data/meta.js?v=1541cbf1e5"></script>
@@ -146,11 +167,12 @@
 <script src="data/pb.js?v=f3d6e72ab2"></script>
 <script src="data/ac.js?v=68e012513a"></script>
 <script src="data/db.js?v=e6af7beb64"></script>
-<script src="assets/common.js?v=3a9dce82cb"></script>
-<script src="assets/pb.js?v=a96ba9fafa"></script>
-<script src="assets/scores.js?v=ec04ddc879"></script>
+<script src="data/tables.js?v=a890315e2b"></script>
+<script src="assets/common.js?v=bae9df2978"></script>
+<script src="assets/pb.js?v=3b4a18b67c"></script>
+<script src="assets/scores.js?v=3d827a420f"></script>
 <script src="assets/stats.js?v=c914b2aa8b"></script>
 <script src="assets/accompare.js?v=585439a1f5"></script>
-<script src="assets/app.js?v=9c4d28b7ac"></script>
+<script src="assets/app.js?v=7042dab8e5"></script>
 </body>
 </html>

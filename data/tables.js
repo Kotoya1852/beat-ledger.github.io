@@ -1,0 +1,2 @@
+window.RSM_TABLES = [
+];
