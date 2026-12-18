@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>INFINITAS スコア DJ KOTOYA C-5037-6153-9723</title>
-<link rel="stylesheet" href="assets/app.css?v=6028c33af9">
+<link rel="stylesheet" href="assets/app.css?v=9b62b953c3">
 </head>
 <body>
 <header class="head">
@@ -13,7 +13,8 @@
   <span id="dj" class="dj"></span>
   <div id="meta" class="meta"></div>
   <button type="button" id="tables-about" class="linkbtn" hidden title="外部難易度表の出典と謝辞">難易度表について</button>
-  <label id="db-toggle" class="db-toggle" hidden title="DOUBLE BATTLE の部門ごとの曲スコア一覧・統計と、自己ベスト更新の DB のプレーを出します（この選択はブラウザに覚えます）"><input type="checkbox" id="db-show"> <span class="wide-only">DOUBLE BATTLE を表示</span><span class="narrow-only">DB表示</span></label>
+  <label id="db-toggle" class="db-toggle" hidden title="DOUBLE BATTLE の部門ごとの曲スコア一覧・統計と、自己ベスト更新の DB のプレーを出します（この選択はブラウザに覚えます）"><input type="checkbox" id="db-show"> <span class="wide-only">DOUBLE BATTLE を表示</span><span class="narrow-only">DB</span></label>
+  <button type="button" id="about" class="infobtn" title="このページについて" aria-label="このページについて">i</button>
 </header>
 <nav class="tabs" id="tabs">
   <button type="button" data-tab="scores">曲スコア一覧</button>
@@ -26,18 +27,28 @@
   <div class="filters">
     <span class="seg" id="sl-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
     <span class="seg" id="sl-scope" aria-label="譜面"></span>
+    <button type="button" id="sl-find" class="more narrow-only" title="曲名・アーティストで絞り込み" aria-label="検索">🔍</button>
     <input id="sl-search" type="search" placeholder="曲名・アーティストで絞り込み">
+    <button type="button" id="sl-folders" class="more narrow-only folderbtn" aria-expanded="false"></button>
     <span class="lampopts">フォルダランプ:
       <label title="フォルダのクリアランプの横に、フォルダの DJ LEVEL（いちばん低い譜面のもの）を出します"><input type="checkbox" id="sl-dj" checked> DJ LEVEL</label>
       <label title="FAILED・EXHARD・FULLCOMBO のランプを点滅・虹色に光らせます"><input type="checkbox" id="sl-anim" checked> 光らせる</label>
     </span>
+    <label class="lockedopt" title="未解禁（LOCKED・未購入）の譜面と、選曲画面に出ない曲（NOT DISPLAYED）の譜面も一覧に出し、フォルダの件数・内訳のグラフにも数えます"><input type="checkbox" id="sl-locked"> <span class="wide-only">未解禁を含める</span><span class="narrow-only">未解禁含む</span></label>
   </div>
   <div class="body">
     <nav id="sl-tree" class="tree" aria-label="フォルダ"></nav>
-    <section class="listwrap">
-      <table id="sl-list"><thead></thead><tbody></tbody></table>
-      <p id="sl-empty" class="empty" hidden></p>
-    </section>
+    <div class="rightcol">
+      <details id="sl-breakdown" class="breakdown" open>
+        <summary><span class="wide-only">クリアランプ・DJ LEVEL の内訳</span><span class="narrow-only">内訳</span> <span id="sl-bd-note" class="note"></span></summary>
+        <span class="bd-opt"><label title="クリアランプと DJ LEVEL を左右に半分ずつ並べて、1段の高さにします"><input type="checkbox" id="sl-bd-onerow"> <span class="wide-only">1段で表示</span><span class="narrow-only">1段表示</span></label></span>
+        <div id="sl-bd-bars"></div>
+      </details>
+      <section class="listwrap">
+        <table id="sl-list"><thead></thead><tbody></tbody></table>
+        <p id="sl-empty" class="empty" hidden></p>
+      </section>
+    </div>
   </div>
   <footer id="sl-summary" class="summary"></footer>
 </section>
@@ -87,15 +98,26 @@
   <div class="filters">
     <span class="seg" id="st-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
     <span class="seg" id="st-view">
-      <button type="button" data-v="overall">全体（譜面種別）</button><button type="button" data-v="level">Lv別</button><button type="button" data-v="series">シリーズ別</button><button type="button" data-v="folder">フォルダ×譜面種別</button>
+      <button type="button" data-v="bars">帯グラフ</button><button type="button" data-v="overall">全体（譜面種別）</button><button type="button" data-v="level">Lv別</button><button type="button" data-v="series">シリーズ別</button><button type="button" data-v="folder">フォルダ×譜面種別</button>
     </span>
+    <button type="button" id="st-more" class="more narrow-only" title="割合の分母・縦横の入れ替え">⚙ ▼</button>
+    <span class="extra">
     <label><input type="checkbox" id="st-locked"> 割合の分母に未解禁の譜面を含める</label>
-    <label><input type="checkbox" id="st-transpose"> 縦横を入れ替える</label>
+    <label id="st-transpose-label"><input type="checkbox" id="st-transpose"> 縦横を入れ替える</label>
+    </span>
+    <button type="button" id="st-folders" class="more narrow-only folderbtn" aria-expanded="false"></button>
   </div>
   <div class="body">
     <nav id="st-tree" class="tree" aria-label="フォルダ" hidden></nav>
     <section class="listwrap">
       <p id="st-caption" class="caption"></p>
+      <div id="st-bopts" class="sb-opts" hidden>
+        <span class="seg" id="st-bcolor"><button type="button" data-v="lamp"><span class="wide-only">クリアランプ</span><span class="narrow-only">クリア</span></button><button type="button" data-v="dj">DJ LEVEL</button></span>
+        <span class="seg" id="st-blen" title="棒の長さ: 割合（どの行も同じ長さ）か譜面数（合計の行は出しません）"><button type="button" data-v="rate">割合</button><button type="button" data-v="count">譜面数</button></span>
+        <label title="行を下から並べます（難易度表の段を難しい順に、など。合計の行は最後のまま）"><input type="checkbox" id="st-breverse"> 逆順</label>
+        <details id="st-bcols" class="sb-cols"><summary title="棒の右に出す割合（PLAYED・「〜以上」・MAX）を選びます（幅が足りないときは減らす）">右の割合 ▼</summary><div id="st-bcols-list"></div></details>
+      </div>
+      <div id="st-bars" class="sbars" hidden></div>
       <table id="st-table" class="stats"></table>
     </section>
   </div>
@@ -106,23 +128,29 @@
 
 <section id="tab-ac" class="tab" hidden>
   <div class="filters">
-    <label>AC <select id="ac-ver"></select></label>
+    <label class="ac-verlabel"><span class="wide-only">AC </span><select id="ac-ver"></select></label>
     <span class="seg" id="ac-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
     <span class="seg" id="ac-scope" aria-label="譜面"></span>
-    <label>絞り込み <select id="ac-preset"></select></label>
+    <button type="button" id="ac-find" class="more narrow-only" title="曲名で絞り込み" aria-label="検索">🔍</button>
+    <span class="seg" id="ac-view"><button type="button" data-v="list"><span class="wide-only">譜面一覧（左 INF・右 AC）</span><span class="narrow-only">一覧</span></button><button type="button" data-v="cross"><span class="wide-only">ランプ対照表</span><span class="narrow-only">対照表</span></button></span>
+    <label class="ac-presetlabel"><span class="wide-only">絞り込み </span><select id="ac-preset"></select></label>
+    <button type="button" id="ac-more" class="more narrow-only" title="NO PLAY・未解禁の扱いと、曲数・勝敗の内訳">⚙ ▼</button>
+    <span class="extra">
     <label><input type="checkbox" id="ac-played" checked> 片方が NO PLAY の譜面を除く</label>
     <label><input type="checkbox" id="ac-hidden"> INF の未解禁・非表示（LOCKED・NOT DISPLAYED）の譜面も INF にあるものとして数える</label>
+    </span>
     <input id="ac-search" type="search" placeholder="曲名で絞り込み">
-    <span class="seg" id="ac-view"><button type="button" data-v="list">譜面一覧（左 INF・右 AC）</button><button type="button" data-v="cross">ランプ対照表</button></span>
     <span id="ac-info" class="note"></span>
+    <button type="button" id="ac-folders" class="more narrow-only folderbtn" aria-expanded="false"></button>
   </div>
   <div id="ac-side-summary" class="subsummary"></div>
   <div id="ac-record" class="subsummary"></div>
+  <div id="ac-record-short" class="subsummary narrow-only"></div>
   <div class="body">
     <nav id="ac-tree" class="tree" aria-label="フォルダ"></nav>
     <section class="listwrap">
       <table id="ac-list"><thead></thead><tbody></tbody></table>
-      <p id="ac-cross-note" class="caption" hidden>縦: INF のクリアマーク、横: AC のクリアマーク。緑 = INF の方が良い、赤 = AC の方が良い、灰色 = 同じ（PERFECT は FULLCOMBO と同じ扱い）。数値をクリックすると対象の譜面一覧</p>
+      <p id="ac-cross-note" class="caption" hidden><span class="wide-only">縦: INF のクリアマーク、横: AC のクリアマーク。緑 = INF の方が良い、赤 = AC の方が良い、灰色 = 同じ（PERFECT は FULLCOMBO と同じ扱い）。数値をクリックすると対象の譜面一覧</span><span class="narrow-only">縦 INF・横 AC。緑 = INF が上、赤 = AC が上（PFC は FC 扱い）。数値のタップで譜面一覧</span></p>
       <table id="ac-cross" class="stats" hidden></table>
       <p id="ac-empty" class="empty" hidden></p>
     </section>
@@ -159,20 +187,26 @@
     <div class="dlg-body text" id="tablesBody"></div>
   </div>
 </div>
+<div id="aboutDialog" class="dialog" hidden>
+  <div class="dlg-box small">
+    <div class="dlg-bar"><span>このページについて</span><button id="aboutClose" type="button" title="閉じる（Esc）">✕</button></div>
+    <div class="dlg-body text" id="aboutBody"></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" hidden></div>
 <noscript><p class="empty">表示には JavaScript が必要です。</p></noscript>
-<script src="data/meta.js?v=250a57726e"></script>
+<script src="data/meta.js?v=bf8a135959"></script>
 <script src="data/charts.js?v=6b20d96e33"></script>
 <script src="data/scores.js?v=8bbfce10a7"></script>
 <script src="data/pb.js?v=0a48ec1bfb"></script>
 <script src="data/ac.js?v=68e012513a"></script>
 <script src="data/db.js?v=e6af7beb64"></script>
 <script src="data/tables.js?v=a890315e2b"></script>
-<script src="assets/common.js?v=bae9df2978"></script>
+<script src="assets/common.js?v=2685934049"></script>
 <script src="assets/pb.js?v=3b4a18b67c"></script>
-<script src="assets/scores.js?v=3d827a420f"></script>
-<script src="assets/stats.js?v=c914b2aa8b"></script>
-<script src="assets/accompare.js?v=585439a1f5"></script>
-<script src="assets/app.js?v=7042dab8e5"></script>
+<script src="assets/scores.js?v=121aca1feb"></script>
+<script src="assets/stats.js?v=2994505c09"></script>
+<script src="assets/accompare.js?v=3e1e8acf75"></script>
+<script src="assets/app.js?v=3b812f2c07"></script>
 </body>
 </html>

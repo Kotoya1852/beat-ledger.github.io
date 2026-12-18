@@ -32,7 +32,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-html { overflow-x: hidden; }
+html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--fg);
@@ -49,6 +49,14 @@ body {
 .dj:empty { display: none; }
 .meta { color: var(--muted); font-size: 12px; }
 .db-toggle { margin-left: auto; font-size: 12px; white-space: nowrap; }
+/* The ⓘ at the right end of the header: about this page */
+.infobtn {
+  margin-left: auto; align-self: center; flex: none; width: 20px; height: 20px; padding: 0; border: 1.5px solid var(--muted); border-radius: 50%;
+  background: none; color: var(--muted); font: italic 700 13px/17px Georgia, "Times New Roman", serif; text-align: center; cursor: pointer;
+}
+.infobtn:hover { color: var(--link, #2a6fdb); border-color: var(--link, #2a6fdb); }
+.db-toggle:not([hidden]) ~ .infobtn { margin-left: 0; }
+.about-name { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--link, #2a6fdb); text-decoration: underline; cursor: pointer; }
 .tree .sec { color: var(--muted); font-size: 12px; padding: 6px 0 2px 4px; white-space: nowrap; }
 .dlg-box.small { width: min(640px, 100% - 16px); height: auto; max-height: min(560px, 100% - 16px); }
@@ -124,7 +132,7 @@ body {
 .tree .pick.sel { background: var(--select); font-weight: 600; }
 
 /* Folder lamps (曲スコア一覧, like the client's FolderLamps): a bar for the clear lamp and the DJ LEVEL */
-.lampopts { white-space: nowrap; }
+.lampopts, .lockedopt { white-space: nowrap; }
 .fl { display: inline-flex; align-items: center; width: 40px; margin-right: 3px; vertical-align: middle; }
 .fl.nodj { width: 13px; }
 .fl .bar { flex: none; width: 7px; height: 15px; margin: 0 4px 0 1px; border-radius: 3px; box-sizing: border-box; }
@@ -154,6 +162,52 @@ body {
 td.maxm { color: #e67800; }
 
 .listwrap { flex: 1; overflow: auto; min-width: 0; }
+/* 曲スコア一覧: the clear lamp / DJ LEVEL breakdown above the list */
+.rightcol { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.breakdown { position: relative; flex: none; padding: 4px 10px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.breakdown summary { cursor: pointer; user-select: none; padding: 2px 0; }
+.breakdown .bd-opt { position: absolute; right: 10px; top: 5px; font-size: 12px; }
+.breakdown:not([open]) .bd-opt { display: none; }
+.breakdown .bd-opt label + label { margin-left: 12px; }
+.breakdown.onerow #sl-bd-bars { display: flex; gap: 16px; }
+.breakdown.onerow .bd-row { flex: 1; min-width: 0; }
+.bd-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.bd-row > span { flex: none; width: 6.5em; }
+.bd-bar { flex: 1; display: flex; height: 20px; min-width: 0; }
+.bd-seg { overflow: hidden; white-space: nowrap; text-align: center; font-size: 12px; font-weight: 600; line-height: 20px; color: #fff; cursor: pointer; box-shadow: inset -1px 0 0 var(--bg); }
+.bd-seg:hover { filter: brightness(1.15); }
+.bd-seg.light { color: #282828; }
+.bd-seg.np { background: #dee2e8; }
+.bd-seg.lk { background: #f2f3f6; }
+.bd-empty { color: var(--muted); margin-top: 5px; }
+/* 統計's 帯グラフ: a row per folder (name, count, the bar, two shares), the breakdown's segments */
+.sb-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 8px 6px; font-size: 13px; }
+.sb-opts[hidden], .sbars[hidden] { display: none; }
+.sbars { margin: 0 8px 12px; font-size: 13px; }
+.sb-row { display: flex; align-items: center; gap: 8px; min-height: 28px; border-top: 1px solid var(--day); }
+.sb-row.sb-head { border-top: 0; min-height: 20px; color: var(--muted); font-size: 12px; }
+.sb-row.total { border-top: 1px solid var(--muted); font-weight: 700; }
+.sb-name { position: relative; flex: none; width: var(--sb-name-w, auto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-link:hover { text-decoration: underline; }
+.sb-n { position: relative; flex: none; width: var(--sb-n-w, auto); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sb-cell { flex: 1; min-width: 0; }
+.sb-cell .bd-bar { display: flex; }
+.sb-cell .bd-empty { margin: 0; }
+.sb-sc { cursor: pointer; border-radius: 3px; }
+.sb-sc:hover { background: var(--select); }
+/* The grips on the header to drag the columns' widths (not on a phone) */
+.sb-head .sb-name, .sb-head .sb-n, .sb-head .sb-s { overflow: visible; }
+.sb-grip { position: absolute; top: 0; bottom: 0; right: -6px; width: 8px; cursor: col-resize; touch-action: none; z-index: 1; }
+.sb-s .sb-grip { right: auto; left: -8px; }
+.sb-grip::after { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; border-left: 1px solid var(--line); }
+.sb-grip:hover::after, .sb-grip.drag::after { border-left: 2px solid var(--accent); }
+.sb-cols { position: relative; }
+.sb-cols summary { cursor: pointer; list-style: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+.sb-cols summary::-webkit-details-marker { display: none; }
+#st-bcols-list { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 2px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: nowrap; }
+#st-bcols-list label { display: block; padding: 2px 0; }
+.sb-s { position: relative; flex: none; width: var(--sb-s-w, auto); box-sizing: border-box; padding-left: 4px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table { border-collapse: collapse; width: max-content; min-width: 100%; }
 th, td { border: 1px solid var(--line); padding: 3px 6px; white-space: nowrap; }
 th {
@@ -205,7 +259,7 @@ tr.target-day td:not(.upd) { background: var(--target); }
 tr.target-day td:first-child { box-shadow: inset 3px 0 0 var(--target-line); }
 tr.day.target-day td { box-shadow: inset 3px 0 0 var(--target-line), inset 0 2px 0 var(--target-line); }
 .toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 32px);
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;
   background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); font-size: 13px;
 }
 .toast[hidden] { display: none; }
@@ -216,7 +270,8 @@ tr.day.target-day td { box-shadow: inset 3px 0 0 var(--target-line), inset 0 2px
 table.stats th { cursor: default; text-align: center; white-space: normal; min-width: 70px; }
 table.stats th:first-child, table.stats td:first-child { text-align: left; position: sticky; left: 0; background: var(--bg); z-index: 1; }
 table.stats th:first-child { background: var(--panel); z-index: 2; }
-table.stats tr.sec td { background: var(--section); font-weight: 700; }
+table.stats tr.sec td { background: var(--section); font-weight: 700; cursor: pointer; user-select: none; }
+table.stats tr.sec .tw { display: inline-block; width: 1em; color: var(--muted); font-size: 10px; }
 table.stats td.num { text-align: right; cursor: pointer; }
 table.stats td.num:hover { background: var(--select); }
 table.stats .total { font-weight: 700; }
@@ -306,11 +361,20 @@ tr.chosen .chk::before { content: '☑'; }
 @media (max-width: 760px) {
   .body { flex-direction: column; }
   .tree { flex: none; max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .bd-row > span { width: 3.4em; font-size: 12px; white-space: nowrap; }
+  .breakdown .bd-opt { top: 4px; right: 6px; }
+  .breakdown .bd-opt label + label { margin-left: 6px; }
+  /* As wide as the screen (the table below is wider and the page scrolls sideways) */
+  .breakdown { position: sticky; left: 0; box-sizing: border-box; width: 100vw; max-width: 100vw; }
   .filters input[type=search] { width: 100%; }
   .head { padding-top: 6px; }
   .head h1 { font-size: 17px; }
-  .dj { font-size: 15px; }
-  .head { gap: 4px 10px; }
+  .dj { font-size: 14px; }
+  .head { gap: 4px 6px; padding-right: 10px; }
+  .meta { font-size: 11px; }
+  /* The header on one line: the ⓘ a little smaller, and 難易度表について inside its dialog */
+  .infobtn { width: 18px; height: 18px; font-size: 12px; line-height: 15px; }
+  #tables-about { display: none; }
   .dj.idcopy { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
   .narrow-only { display: inline-block; }
   .viewbar { padding: 6px 10px; gap: 6px 8px; }
@@ -327,6 +391,74 @@ tr.chosen .chk::before { content: '☑'; }
   #tab-pb .tree { display: none; }
   #tab-pb .extra { display: none; flex-wrap: wrap; gap: 6px 14px; align-items: center; width: 100%; }
   #tab-pb .filters.open .extra { display: flex; }
+  /* 曲スコア一覧 on a phone: shorter buttons on one line, the search box under 🔍, the folder tree and its lamp options folded under the
+     folder's button, and the list as the updates' (the song title cut so that the clear mark, DJ LEVEL and EX show) */
+  #tab-scores .filters { max-width: 100vw; gap: 6px; padding: 6px 10px; }
+  #tab-scores .seg button { padding: 3px 7px; }
+  #tab-scores #sl-search { display: none; }
+  #tab-scores.finding #sl-search { display: block; width: 100%; }
+  #tab-scores .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-scores .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
+  #tab-scores .lampopts, #tab-scores .lockedopt { display: none; font-size: 13px; }
+  #tab-scores.folders-open .lampopts, #tab-scores.folders-open .lockedopt { display: inline; }
+  #tab-scores .tree { display: none; }
+  #tab-scores.folders-open .tree { display: block; max-height: 50vh; }
+  #sl-list { font-size: 13px; }
+  #sl-list th, #sl-list td { padding-left: 3px; padding-right: 3px; }
+  #sl-list td.title { max-width: max(6em, calc(100vw - 215px)); }
+  /* 統計 on a phone: the two checks under ⚙, the folder tree under the folder's button (in the folder view), a narrower table */
+  #tab-stats .filters { max-width: 100vw; gap: 6px; padding: 6px 10px; }
+  #tab-stats .seg button { padding: 3px 7px; }
+  #tab-stats .extra { display: none; flex-wrap: wrap; gap: 6px 14px; align-items: center; width: 100%; }
+  #tab-stats .filters.open .extra { display: flex; }
+  #tab-stats .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-stats .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
+  #tab-stats:not(.folder-view) .folderbtn { display: none; }
+  #tab-stats .tree { display: none; }
+  #tab-stats.folder-view.folders-open .tree:not([hidden]) { display: block; max-height: 50vh; }
+  #st-caption { margin: 4px 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  table.stats { font-size: 12px; }
+  table.stats th, table.stats td { padding-left: 3px; padding-right: 3px; }
+  table.stats th { min-width: 0; }
+  table.stats tr.sec td { font-size: 12px; }
+  /* 帯グラフ on a phone: a narrower name, no count column, short shares; as wide as the screen */
+  .sbars, .sb-opts { max-width: calc(100vw - 16px); }
+  .sb-opts { font-size: 12px; gap: 6px 10px; }
+  .sb-opts .seg button { padding: 3px 7px; }
+  .sbars { font-size: 12px; }
+  .sb-row { gap: 5px; min-height: 26px; }
+  .sb-name { width: 4.6em; }
+  .sb-n { display: none; }
+  .sb-s { width: 3.8em; padding-left: 0; }
+  .sb-grip { display: none; }
+  .sb-cell .bd-seg { font-size: 11px; }
+  /* AC比較 on a phone: the version and SP / DP on a line, the scope, 🔍, the view and the filter, ⚙ (the checks, the counts and the
+     whole side's wins), the folder's button; the wins of the chosen folder in a line; the list as the score list's */
+  #tab-ac .filters { max-width: 100vw; gap: 6px; padding: 6px 10px; }
+  #tab-ac .seg button { padding: 3px 7px; }
+  #tab-ac .ac-verlabel { flex: 1 1 160px; min-width: 0; }
+  #tab-ac .ac-verlabel select { width: 100%; }
+  #tab-ac .ac-presetlabel { flex: 1 1 0; min-width: 0; }
+  #tab-ac .ac-presetlabel select { width: 100%; }
+  #tab-ac #ac-search { display: none; }
+  #tab-ac.finding #ac-search { display: block; width: 100%; }
+  #tab-ac .extra, #tab-ac #ac-info, #tab-ac #ac-side-summary, #tab-ac #ac-record { display: none; }
+  #tab-ac.more-open .extra { display: flex; flex-wrap: wrap; gap: 6px 14px; width: 100%; }
+  #tab-ac.more-open #ac-info { display: block; width: 100%; }
+  #tab-ac.more-open #ac-side-summary, #tab-ac.more-open #ac-record { display: block; }
+  #tab-ac .extra label { white-space: normal; }
+  #tab-ac .subsummary { padding: 4px 10px; font-size: 12px; }
+  #ac-record-short.narrow-only { display: block; }
+  #tab-ac .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-ac .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
+  #tab-ac .tree { display: none; }
+  #tab-ac.folders-open .tree { display: block; max-height: 50vh; }
+  #ac-list, #ac-cross { font-size: 12px; }
+  #ac-list th, #ac-list td, #ac-cross th, #ac-cross td { padding-left: 3px; padding-right: 3px; }
+  #ac-list th { vertical-align: bottom; }
+  #ac-list td.title { max-width: max(6em, calc(100vw - 250px)); }
+  #ac-cross th { min-width: 0; }
+  #ac-cross-note { font-size: 12px; font-weight: 400; }
   /* The view of several on a phone: the result screen above the list, staying while the list scrolls */
   .lightbox.docked { position: sticky; top: 0; order: -1; flex: none; max-height: 60vh; z-index: 3; }
   .lightbox.docked .lb-image { flex: none; }

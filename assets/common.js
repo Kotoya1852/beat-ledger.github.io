@@ -20,7 +20,7 @@
   RSM.sideName = function (side) { return RSM.dbNames[side] || side; };
   /* The side buttons (data-v = side) */
   RSM.sideButtons = function (el) {
-    el.innerHTML = RSM.sides().map(function (s) { return '<button type="button" data-v="' + s + '">' + RSM.esc(RSM.sideName(s)) + '</button>'; }).join('');
+    el.innerHTML = RSM.sides().map(function (s) { return '<button type="button" data-v="' + s + '">' + RSM.wn(RSM.sideName(s), RSM.sideName(s).replace(/系$/, '')) + '</button>'; }).join('');
   };
 
   RSM.$ = function (id) { return document.getElementById(id); };
@@ -29,6 +29,14 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
+  /* A text for wide screens and a shorter one for phones (the same when they don't differ); both escaped */
+  RSM.wn = function (wide, narrow) {
+    return wide === narrow ? RSM.esc(wide) : '<span class="wide-only">' + RSM.esc(wide) + '</span><span class="narrow-only">' + RSM.esc(narrow) + '</span>';
+  };
+  /* Short clear marks for phones (FC, EXH ...) */
+  var SHORT_MARKS = { 'NO PLAY': 'NP', 'FAILED': 'FAIL', 'ASSIST CLEAR': 'AC', 'EASY CLEAR': 'EC', 'CLEAR': 'CL', 'HARD CLEAR': 'HC',
+    'EXHARD CLEAR': 'EXH', 'FULLCOMBO CLEAR': 'FC', 'PERFECT CLEAR': 'PFC', 'LOCKED': '未解禁', 'NOT DISPLAYED': '非表示' };
+  RSM.shortMark = function (mark) { return SHORT_MARKS[mark] || mark; };
   RSM.n0 = function (n) { return n.toLocaleString('ja-JP'); };
   RSM.f2 = function (v) { return v.toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   RSM.chartTypes = C.chartTypes;
@@ -41,6 +49,112 @@
   RSM.markClass = function (mark) { return MARK_LAMP[mark] ? 'lamp-' + MARK_LAMP[mark] : ''; };
   RSM.played = function (r) { return r.cm !== 'NO PLAY' && r.cm !== 'LOCKED' && r.cm !== 'NOT DISPLAYED'; };
   RSM.unlocked = function (r) { return r.cm !== 'LOCKED' && r.cm !== 'NOT DISPLAYED'; };
+
+  /* The breakdown bars by clear lamp / DJ LEVEL (曲スコア一覧's breakdown, 統計's 帯グラフ): name, short text, fill, the best first.
+     PERFECT counts as FC (the game keeps no PERFECT and lights the folder FC). The same colors as the client (LampBars.cs) */
+  RSM.BD_LAMPS = [
+    ['FULLCOMBO CLEAR', 'FC', '#009ba5'], ['EXHARD CLEAR', 'EXH', '#ebb900'],
+    ['HARD CLEAR', 'HARD', '#d72d2d'], ['CLEAR', 'CLEAR', '#1e6ee6'], ['EASY CLEAR', 'EASY', '#41a532'],
+    ['ASSIST CLEAR', 'ASSIST', '#9155d7'], ['FAILED', 'FAILED', '#6e737d']];
+  RSM.BD_DJ = [
+    /* MAX counts in AAA (as PERFECT in FC): its tooltip splits it into MAX, MAX- and AAA+ */
+    ['AAA以上', 'AAA以上', '#d7a000', 'AAA'], ['AA', 'AA', '#919baf'], ['A', 'A', '#288c50'], ['B', 'B', '#4678be'],
+    ['C', 'C', '#6e96cd'], ['D', 'D', '#91acd7'], ['E', 'E', '#afc1e1'], ['F', 'F', '#c8d2e8']];
+  /* A chart's key in a bar: the clear mark (PERFECT as FC) or the DJ LEVEL */
+  RSM.bdLampKey = function (r) { return r.cm === 'PERFECT CLEAR' ? 'FULLCOMBO CLEAR' : r.cm; };
+  RSM.bdDjKey = function (r) { return r.dl === 'MAX' || r.dl === 'AAA' ? 'AAA以上' : r.dl; };
+  /* The shares right of 統計's bars: [name, test, the name alone (PLAYED, MAX; else "EASY 以上"), not shown until 右の割合 is changed]
+     (PLAYED, ASSIST .. EXHARD, FC or better; PLAYED, A .. MAX- or better, MAX), as LampBars.LampShares / DjShares */
+  function marksIn(list) { return function (r) { return list.indexOf(r.cm) >= 0; }; }
+  function levelsIn(list) { return function (r) { return list.indexOf(r.dl) >= 0; }; }
+  RSM.BD_LAMP_SHARES = [
+    ['PLAYED', marksIn(['FAILED', 'ASSIST CLEAR', 'EASY CLEAR', 'CLEAR', 'HARD CLEAR', 'EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR']), true, true],
+    ['ASSIST', marksIn(['ASSIST CLEAR', 'EASY CLEAR', 'CLEAR', 'HARD CLEAR', 'EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR'])],
+    ['EASY', marksIn(['EASY CLEAR', 'CLEAR', 'HARD CLEAR', 'EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR'])],
+    ['CLEAR', marksIn(['CLEAR', 'HARD CLEAR', 'EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR'])],
+    ['HARD', marksIn(['HARD CLEAR', 'EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR'])],
+    ['EXH', marksIn(['EXHARD CLEAR', 'FULLCOMBO CLEAR', 'PERFECT CLEAR'])],
+    ['FC', marksIn(['FULLCOMBO CLEAR', 'PERFECT CLEAR']), false, true]];
+  RSM.BD_DJ_SHARES = [
+    ['PLAYED', function (r) { return r.ex > 0; }, true, true],
+    ['A', levelsIn(['A', 'AA', 'AAA', 'MAX'])], ['AA', levelsIn(['AA', 'AAA', 'MAX'])], ['AAA', levelsIn(['AAA', 'MAX'])],
+    ['MAX-', function (r) { return r.dl === 'MAX' || RSM.maxMinus(r); }], ['MAX', levelsIn(['MAX']), true, true]];
+  /* A share's column heading ("EASY以上", "PLAYED") and its text in a menu or tooltip ("EASY 以上") */
+  RSM.shareHead = function (x) { return x[2] ? x[0] : x[0] + '以上'; };
+  RSM.shareText = function (x) { return x[2] ? x[0] : x[0] + ' 以上'; };
+  /* What some charts hold that their part's name doesn't tell: PERFECT 3 of FC charts, MAX 1・MAX- 12・AAA+ 40 of AAA charts (MAX- not
+     MAX, AAA+ below MAX-); null when nothing (as LampBars.Detail) */
+  RSM.bdDetail = function (rows, bar) {
+    if (bar === 'DJ LEVEL') {
+      var aaa = rows.filter(function (r) { return r.dl === 'AAA' || r.dl === 'MAX'; });
+      if (!aaa.length) { return null; }
+      var max = aaa.filter(function (r) { return r.dl === 'MAX'; }).length, minus = aaa.filter(RSM.maxMinus).length;
+      return (max ? 'MAX ' + RSM.n0(max) + '・' : '') + 'MAX- ' + RSM.n0(minus) + '・AAA+ ' + RSM.n0(aaa.length - max - minus);
+    }
+    var perfect = rows.filter(function (r) { return r.cm === 'PERFECT CLEAR'; }).length;
+    return perfect ? 'PERFECT ' + RSM.n0(perfect) : null;
+  };
+  /* Dark text on a light fill */
+  RSM.bdLight = function (hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) > 160;
+  };
+  /* Whole percents from 10 %, one decimal below; never 100 % unless it is all of them */
+  RSM.bdPct = function (n, total) {
+    if (!total) { return '-'; }
+    var p = n * 100 / total;
+    if (p >= 10) { return (n < total ? Math.min(Math.round(p), 99) : 100) + '%'; }
+    return (n ? Math.max(Math.round(p * 10) / 10, 0.1) : 0) + '%';
+  };
+  /* The segments of one bar ('クリアランプ' or 'DJ LEVEL') of the counted charts, the best on the left: a tooltip with the count and
+     the share of it or better; registry gets { title, rows } for each segment (data-i is its index, for the click's chart list).
+     LOCKED / NOT DISPLAYED among the charts are 未解禁 at the right */
+  RSM.bdSegments = function (bar, charts, title, registry) {
+    var parts = bar === 'DJ LEVEL' ? RSM.BD_DJ : RSM.BD_LAMPS, key = bar === 'DJ LEVEL' ? RSM.bdDjKey : RSM.bdLampKey;
+    var total = charts.length, atLeast = 0, html = '';
+    var groups = parts.map(function () { return []; }), np = [], lk = [];
+    charts.forEach(function (r) {
+      if (!RSM.unlocked(r)) { lk.push(r); return; }
+      var v = key(r), i = -1;
+      parts.forEach(function (p, j) { if (p[0] === v) { i = j; } });
+      (i >= 0 ? groups[i] : np).push(r);
+    });
+    function seg(name, short, rows, cls, fill, ranked, first, shorter) {
+      if (!rows.length) { return; }
+      atLeast += ranked ? rows.length : 0;
+      /* The FC segment is "FC/PFC" when it has a PERFECT, for those who care */
+      var perfect = name === 'FULLCOMBO CLEAR' ? rows.filter(function (r) { return r.cm === 'PERFECT CLEAR'; }).length : 0;
+      if (perfect) { name = 'FULLCOMBO / PERFECT CLEAR'; short = 'FC/PFC'; shorter = 'FC'; }
+      var detail = RSM.bdDetail(rows, bar);
+      var tip = bar + ': ' + name + '  ' + RSM.n0(rows.length) + ' 譜面（' + RSM.bdPct(rows.length, total) + '）'
+        + (perfect ? '\nうち PERFECT CLEAR: ' + RSM.n0(perfect) + ' 譜面' : '')
+        + (bar === 'DJ LEVEL' && detail ? '\nうち ' + detail : '')
+        + (ranked && !first ? '\n' + name + ' 以上: ' + RSM.n0(atLeast) + ' 譜面（' + RSM.bdPct(atLeast, total) + '）' : '') + '\nクリックで譜面の一覧';
+      registry.push({ title: title + ' / ' + bar + ': ' + name + (detail ? '（' + detail + '）' : ''), rows: rows });
+      html += '<div class="bd-seg' + cls + '" data-i="' + (registry.length - 1) + '" title="' + RSM.esc(tip) + '" style="flex:' + rows.length + ' 1 0'
+        + (fill ? ';background:' + fill : '') + '"><span' + (shorter ? ' data-s="' + shorter + ' "' : '') + '>' + short + ' </span>' + RSM.bdPct(rows.length, total) + '</div>';
+    }
+    var first = true;
+    parts.forEach(function (p, i) {
+      if (groups[i].length) { seg(p[0], p[1], groups[i], RSM.bdLight(p[2]) ? ' light' : '', p[2], true, first, p[3]); first = false; }
+    });
+    seg('NO PLAY', 'NO PLAY', np, ' np light', null, false);
+    seg('未解禁', '未解禁', lk, ' lk light', null, false);
+    return html;
+  };
+  /* Hides a segment's name, then its percent, when they don't fit (segments: .bd-seg with the name in a first <span>) */
+  RSM.bdFit = function (segs) {
+    Array.prototype.forEach.call(segs, function (s) {
+      var name = s.firstChild;
+      if (name.dataset.l == null) { name.dataset.l = name.textContent; }
+      name.textContent = name.dataset.l;
+      name.style.display = '';
+      s.style.color = '';
+      if (s.scrollWidth > s.clientWidth && name.dataset.s) { name.textContent = name.dataset.s; }
+      if (s.scrollWidth > s.clientWidth) { name.style.display = 'none'; }
+      if (s.scrollWidth > s.clientWidth) { s.style.color = 'transparent'; }
+    });
+  };
 
   /* DJ POINT × 10000 from the EX score, the clear mark and the DJ LEVEL (HtmlExport.PageDjPoint) */
   var LAMP_BONUS = { 'EASY CLEAR': 5, 'CLEAR': 10, 'HARD CLEAR': 20, 'EXHARD CLEAR': 25, 'FULLCOMBO CLEAR': 30, 'PERFECT CLEAR': 30 };
@@ -226,7 +340,7 @@
         g.folders.forEach(function (f) {
           var fk = 'f' + f.id;
           h += '<li><div class="node"><span class="tw leaf"></span><button type="button" class="pick' + (state.sel === fk ? ' sel' : '')
-            + '" data-k="' + fk + '">' + (opts && opts.lamp ? opts.lamp(f) : '') + RSM.esc(f.name) + '（' + (count ? count(f) : RSM.folderCharts(f, side).length) + '）</button></div></li>';
+            + '" data-k="' + fk + '">' + (opts && opts.lamp ? opts.lamp(f) : '') + RSM.wn(f.name, RSM.shortMark(f.name)) + '（' + (count ? count(f) : RSM.folderCharts(f, side).length) + '）</button></div></li>';
         });
         h += '</ul>';
       }
@@ -317,17 +431,17 @@
     artist: { h: 'アーティスト', cls: 'artist', key: function (r) { return r.artist.toLowerCase(); }, html: function (r) { return RSM.esc(r.artist); } },
     bpm: { h: 'BPM', cls: 'r', key: function (r) { return r.bpmMax; }, html: function (r) { return RSM.esc(r.bpm); } },
     series: { h: '登場作品', key: function (r) { return r.seriesNo; }, html: function (r) { return RSM.esc(r.seriesName); } },
-    type: { h: '譜面', key: function (r) { return r.typeIdx; }, html: function (r) { return r.type; } },
+    type: { h: RSM.wn('譜面', '譜'), key: function (r) { return r.typeIdx; }, html: function (r) { return RSM.wn(r.type, r.type.charAt(0)); } },
     level: { h: 'Lv', cls: 'r', key: function (r) { return r.level; }, html: function (r) { return r.level; } },
     rate: { h: 'クリアレート', cls: 'r', key: function (r) { return r.rate == null ? -1 : r.rate; }, html: function (r) { return r.rate == null ? '' : r.rate.toFixed(2) + '%'; } },
-    mark: { h: 'クリアマーク', key: function (r) { return RSM.clearMarks.indexOf(r.cm); }, html: function (r) { return r.cm; }, td: function (r) { return RSM.markClass(r.cm); } },
-    djLevel: { h: 'DJ LEVEL', key: function (r) { return RSM.djLevels.indexOf(r.dl); }, html: function (r) { return r.dl; }, td: function (r) { return RSM.maxMinus(r) ? 'maxm' : ''; } },
-    djpm: { h: 'DJ LEVEL±', key: nextGap, html: RSM.djPlusMinus },
-    ex: { h: 'EXスコア', cls: 'r', key: function (r) { return r.ex == null ? -1 : r.ex; }, html: function (r) { return RSM.played(r) && r.ex != null ? r.ex : ''; } },
+    mark: { h: RSM.wn('クリアマーク', 'クリア'), key: function (r) { return RSM.clearMarks.indexOf(r.cm); }, html: function (r) { return RSM.wn(r.cm, RSM.shortMark(r.cm)); }, td: function (r) { return RSM.markClass(r.cm); } },
+    djLevel: { h: RSM.wn('DJ LEVEL', 'DJ'), key: function (r) { return RSM.djLevels.indexOf(r.dl); }, html: function (r) { return RSM.wn(r.dl, RSM.shortMark(r.dl)); }, td: function (r) { return RSM.maxMinus(r) ? 'maxm' : ''; } },
+    djpm: { h: RSM.wn('DJ LEVEL±', 'DJ±'), key: nextGap, html: RSM.djPlusMinus },
+    ex: { h: RSM.wn('EXスコア', 'EX'), cls: 'r', key: function (r) { return r.ex == null ? -1 : r.ex; }, html: function (r) { return RSM.played(r) && r.ex != null ? r.ex : ''; } },
     count: { h: 'クリア/プレー', cls: 'r', key: function (r) { return r.pc == null ? -1 : r.pc; }, html: function (r) { return r.pc > 0 ? r.cc + '/' + r.pc : ''; } },
     pg: { h: 'PG', cls: 'r', key: function (r) { return r.pg == null ? -1 : r.pg; }, html: function (r) { return dash(r, r.pg); } },
     gr: { h: 'GR', cls: 'r', key: function (r) { return r.gr == null ? -1 : r.gr; }, html: function (r) { return dash(r, r.gr); } },
-    miss: { h: 'ミスカウント', cls: 'r', key: function (r) { return r.miss == null ? 1e9 : r.miss; }, html: function (r) { return dash(r, r.miss); } },
+    miss: { h: RSM.wn('ミスカウント', 'ミス'), cls: 'r', key: function (r) { return r.miss == null ? 1e9 : r.miss; }, html: function (r) { return dash(r, r.miss); } },
     bad: { h: 'BAD', cls: 'r', key: function (r) { return r.bad == null ? -1 : r.bad; }, html: function (r) { return dash(r, r.bad); } },
     poor: { h: 'POOR', cls: 'r', key: function (r) { return r.poor == null ? -1 : r.poor; }, html: function (r) { return dash(r, r.poor); } },
     djp: { h: 'DJ POINT', cls: 'r', key: function (r) { return r.djp == null ? -1 : r.djp; }, html: function (r) { return djp(r.djp, r.best); } },
@@ -354,6 +468,37 @@
   RSM.$('dlgClose').addEventListener('click', closeDialog);
   RSM.$('dialog').addEventListener('click', function (e) { if (e.target === this) { closeDialog(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !RSM.$('dialog').hidden) { closeDialog(); } });
+
+  /* A tap on text cut with "…" (the song title, the artist, a comment, a dialog's or image's caption) shows it whole
+     in the toast, in place of the row's own action; only on a phone or a touch screen, where there is no hover tooltip */
+  var TRUNCATED = 'td.title, td.artist, td.comment span, .dlg-bar span, .lb-caption';
+  var touch = window.matchMedia('(max-width: 760px), (hover: none)');
+  document.addEventListener('click', function (e) {
+    if (!touch.matches || !e.target.closest) { return; }
+    var el = e.target.closest(TRUNCATED);
+    if (!el || el.scrollWidth <= el.clientWidth + 1 || window.getSelection().toString()) { return; }
+    var text = el.textContent.trim();
+    if (!text || !RSM.toast) { return; }
+    e.stopPropagation();
+    e.preventDefault();
+    RSM.toast(text);
+  }, true);
+
+  /* The header's ⓘ: what this page is, the version of Beat Ledger that wrote it and where it lives */
+  RSM.$('about').addEventListener('click', function () {
+    var url = 'https://github.com/kun-9821/beat-ledger';
+    RSM.$('aboutBody').innerHTML = '<p class="about-name">Score Page Static HTML</p>'
+      + '<p>Generated by <b>' + RSM.esc((window.RSM_META || {}).app || 'Beat Ledger') + '</b>（MIT License）<br><a href="' + url + '" target="_blank" rel="noopener">' + url + '</a></p>'
+      + (RSM.tables.length ? '<p><button type="button" class="linkbtn" id="about-tables">外部難易度表の出典と謝辞</button></p>' : '')
+      + '<p class="note">beatmania IIDX INFINITAS の記録から作った非公式のページで、KONAMI とは関係ありません。<br>'
+      + '当ページは外部のライブラリ・フォント・解析ツールを使わず、読み込むのはこのサイトの中のファイルのみです。</p>';
+    if (RSM.tables.length) { RSM.$('about-tables').onclick = function () { closeAbout(); RSM.$('tables-about').click(); }; }
+    RSM.$('aboutDialog').hidden = false;
+  });
+  function closeAbout() { RSM.$('aboutDialog').hidden = true; }
+  RSM.$('aboutClose').addEventListener('click', closeAbout);
+  RSM.$('aboutDialog').addEventListener('click', function (e) { if (e.target === this) { closeAbout(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeAbout(); } });
 
   /* The header's 難易度表について (when the export has tables): where the values come from, and thanks */
   if (RSM.tables.length) {
