@@ -82,7 +82,7 @@
     r.y = r.t.slice(0, 4);
     /* The row in the address (#pb/2026-11/20261111_10041_SPH) and its image: date, song id, chart (_2, _3 ... for later ones of the same day) */
     r.key = r.t.replace(/\D/g, '') + '_' + (r.song || '') + '_' + r.df + (at(a, 14) ? '_' + a[14] : '');
-    r.img = at(a, 13) ? 'images/' + r.key + '.jpg' : null;
+    r.img = at(a, 13) ? 'images/' + r.key + (a[13] === 2 ? '.png' : '.jpg') : null;
     r.n = at(a, 14) || 1;
     return r;
   });
@@ -442,7 +442,11 @@
     showSplit();
   }
   function showSplit() { $('pb-split').classList.toggle('on', docked() && !$('lightbox').hidden); }
+  /* The image viewer is shared with the プレー履歴 tab: its buttons and keys go to the tab that opened it (RSM.viewer) */
+  var pbViewer = { move: move, close: closeImage };
+  RSM.viewer = pbViewer;
   function openImage(i) {
+    RSM.viewer = pbViewer;
     lb.list = shown.filter(function (r) { return r.img; });
     lb.pos = Math.max(0, lb.list.findIndex(function (r) { return r.i === i; }));
     $('lightbox').hidden = false;
@@ -545,11 +549,11 @@
       pick(state.target === r.key ? '' : r.key);
     }
   });
-  $('lbPrev').addEventListener('click', function () { move(-1); });
-  $('lbNext').addEventListener('click', function () { move(1); });
-  $('lbClose').addEventListener('click', closeImage);
+  $('lbPrev').addEventListener('click', function () { RSM.viewer.move(-1); });
+  $('lbNext').addEventListener('click', function () { RSM.viewer.move(1); });
+  $('lbClose').addEventListener('click', function () { RSM.viewer.close(); });
   $('lightbox').addEventListener('click', function (e) {
-    if (!docked() && (e.target === this || e.target.classList.contains('lb-image'))) { closeImage(); }
+    if (!docked() && (e.target === this || e.target.classList.contains('lb-image'))) { RSM.viewer.close(); }
   });
   /* Shift+click chooses rows: no text selection then */
   $('pb-list').tBodies[0].addEventListener('mousedown', function (e) { if (e.shiftKey) { e.preventDefault(); } });
@@ -657,18 +661,25 @@
 
   document.addEventListener('keydown', function (e) {
     if ($('lightbox').hidden) { return; }
-    if (docked() && $('tab-pb').hidden) { return; }
-    if (e.key === 'Escape') { closeImage(); }
-    else if (e.key === 'ArrowLeft') { move(-1); }
-    else if (e.key === 'ArrowRight') { move(1); }
+    /* Docked in a tab that is hidden (自己ベスト更新 or プレー履歴): not shown */
+    if (docked() && $('lightbox').closest('.tab') && $('lightbox').closest('.tab').hidden) { return; }
+    if (e.key === 'Escape') { RSM.viewer.close(); }
+    else if (e.key === 'ArrowLeft') { RSM.viewer.move(-1); }
+    else if (e.key === 'ArrowRight') { RSM.viewer.move(1); }
   });
 
-  /* #pb/2026-11, #pb/2026-11/20261111_10041_SPH (a row: shown highlighted in the middle of the list),
+  /* #pb/2026-11, #pb/2026-11/20261111_10041_SPH (a row: shown highlighted in the middle of the list; also without the month),
      #pb/2026-11/20261111 (a day: its rows highlighted, the day at the top) */
   RSM.tabs.pb = {
+    /* Another tab: the view of several gives the image viewer back (shown over the page again), and an image open is closed */
+    hide: function () {
+      if (state.view) { leaveView(); } else if (!$('lightbox').hidden && RSM.viewer === pbViewer) { closeImage(); }
+    },
     show: function (args) {
       if (args[0] === 'sel') { enterView(args[1] || ''); return; }
       if (state.view) { leaveView(); }
+      /* A row or a day without its month (#pb/20261217_12008_DPL, #pb/20261217): the month from the date */
+      if (/^\d{8}(\d{4})?(_|$)/.test(args[0] || '')) { args = [args[0].slice(0, 4) + '-' + args[0].slice(4, 6), args[0]]; }
       /* No period in the address (the tab button): keep the one selected before */
       var p = args[0] || '';
       if (/^\d{4}(-\d{2})?$/.test(p)) {

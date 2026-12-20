@@ -94,6 +94,8 @@ body {
   font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 3px 10px; border-radius: 4px; cursor: pointer;
 }
 .more.changed { background: var(--select); font-weight: 600; }
+/* The link to the view shown (曲スコア一覧・統計・AC比較): at the right end of the filters */
+.pagelink { margin-left: auto; order: 99; }
 
 .seg { display: inline-flex; flex-wrap: wrap; }
 .seg button {
@@ -208,6 +210,19 @@ td.maxm { color: #e67800; }
 #st-bcols-list { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 2px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: nowrap; }
 #st-bcols-list label { display: block; padding: 2px 0; }
 .sb-s { position: relative; flex: none; width: var(--sb-s-w, auto); box-sizing: border-box; padding-left: 4px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 両方（行ごと）: the name and count beside two lines (クリア / DJ LV) of thinner bars; 両方（上下）: a gap before the second table */
+.sb-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 3px 0; }
+.sb-line { display: flex; align-items: center; gap: 8px; min-height: 21px; }
+.sb-head .sb-line { min-height: 17px; }
+.sb-row.sb-pair { align-items: flex-start; }
+.sb-pair > .sb-name, .sb-pair > .sb-n { line-height: 21px; padding-top: 3px; }
+.sb-pair .bd-bar { height: 16px; }
+.sb-pair .bd-seg { line-height: 16px; font-size: 11px; }
+.sb-tag { flex: none; width: 3.4em; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sb-row.sb-next { margin-top: 18px; }
+.sb-block { color: var(--fg, inherit); font-size: 13px; }
+.sb-cols-head { font-weight: 700; margin: 4px 0 2px; color: var(--muted); }
+.sb-cols-head:first-child { margin-top: 0; }
 table { border-collapse: collapse; width: max-content; min-width: 100%; }
 th, td { border: 1px solid var(--line); padding: 3px 6px; white-space: nowrap; }
 th {
@@ -316,11 +331,11 @@ table.stats td.x-inf:hover, table.stats td.x-ac:hover, table.stats td.x-same:hov
 tr.chosen td:not(.upd) { background: var(--select); }
 tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .chk { display: none; }
-#tab-pb.picking .chk { display: inline-block; width: 1.3em; }
+#tab-pb.picking .chk, #tab-plays.picking .chk { display: inline-block; width: 1.3em; }
 .chk::before { content: '☐'; }
 tr.chosen .chk::before { content: '☑'; }
-#tab-pb.picking #pb-list tbody tr { user-select: none; }
-#pb-pickmode.on { background: var(--select); font-weight: 600; }
+#tab-pb.picking #pb-list tbody tr, #tab-plays.picking #pl-list tbody tr { user-select: none; }
+#pb-pickmode.on, #pl-pickmode.on { background: var(--select); font-weight: 600; }
 .selbar {
   position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 15; max-width: calc(100% - 16px);
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 6px;
@@ -328,18 +343,22 @@ tr.chosen .chk::before { content: '☑'; }
 }
 .selbar[hidden], .viewbar[hidden] { display: none; }
 .selbar button { background: #333; color: #fff; border: 1px solid #555; border-radius: 3px; font: inherit; padding: 3px 10px; cursor: pointer; }
-#tab-pb.selecting .listwrap { padding-bottom: 56px; }
+#tab-pb.selecting .listwrap, #tab-plays.selecting .listwrap { padding-bottom: 56px; }
 .viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 16px; background: var(--target); border-bottom: 1px solid var(--line); }
 #tab-pb.viewing .filters, #tab-pb.viewing #pb-tree, #tab-pb.viewing .selbar { display: none; }
+/* プレー履歴: one chart's plays (the score list's double click) without the filters and the tree */
+#tab-plays.viewing .filters, #tab-plays.viewing #pl-tree, #tab-plays.viewing .treesplit, #tab-plays.viewing .selbar { display: none; }
+#pl-list tbody tr[data-i], #pl-list tbody tr.day { cursor: pointer; }
+#pl-list tbody tr[data-i] td.c .pbl { font-size: 12px; }
 .lightbox.docked { position: static; flex: 0 0 50%; min-width: 0; z-index: auto; background: #1b1b1b; }
 /* 上下に並べる (the default, only while viewing the chosen updates; the full list keeps the tree on the left): the list above the result screen. The bar between them is dragged to size them (wide screens; a phone has the
    screen above the list) */
 .split { display: none; }
 @media (min-width: 761px) {
-  #tab-pb.stack.viewing .body { flex-direction: column; }
-  #tab-pb.stack.viewing .lightbox.docked { flex: 0 0 50%; min-height: 0; }
+  #tab-pb.stack.viewing .body, #tab-plays.stack.selview .body { flex-direction: column; }
+  #tab-pb.stack.viewing .lightbox.docked, #tab-plays.stack.selview .lightbox.docked { flex: 0 0 50%; min-height: 0; }
   .split.on { display: block; flex: 0 0 6px; background: var(--line); cursor: col-resize; touch-action: none; }
-  #tab-pb.stack.viewing .split.on { cursor: row-resize; }
+  #tab-pb.stack.viewing .split.on, #tab-plays.stack.selview .split.on { cursor: row-resize; }
   .split.on:hover, .split.drag { background: var(--accent); }
 }
 #tab-pb.viewing #pb-list tbody tr[data-i] { cursor: pointer; }
@@ -384,6 +403,21 @@ tr.chosen .chk::before { content: '☑'; }
   #pb-list th, #pb-list td { padding-left: 3px; padding-right: 3px; }
   #pb-list td.title { max-width: max(6em, calc(100vw - 222px)); }
   #pb-list th:nth-child(2), #pb-list td:nth-child(2) { display: none; }
+  /* Five tabs on one line: shorter names and padding */
+  .tabs { padding: 6px 6px 0; }
+  .tabs button { padding: 6px 9px; }
+  /* プレー履歴 on a phone: as the updates (no 表示 column: a tap on the row shows the result; the period as a pull-down) */
+  #pl-list { font-size: 13px; }
+  #pl-list th, #pl-list td { padding-left: 3px; padding-right: 3px; }
+  #pl-list td.title { max-width: max(6em, calc(100vw - 230px)); }
+  #pl-list th:nth-child(2), #pl-list td:nth-child(2) { display: none; }
+  #pl-list tbody tr.day td { display: table-cell; }
+  #pl-list tbody tr[data-i] { cursor: pointer; }
+  #tab-plays .filters { max-width: 100vw; gap: 6px 8px; }
+  #pl-period { flex: 1 1 0; min-width: 0; }
+  #tab-plays .tree { display: none; }
+  #tab-plays .extra { display: none; flex-wrap: wrap; gap: 6px 14px; align-items: center; width: 100%; }
+  #tab-plays .filters.open .extra { display: flex; }
   .wide-only { display: none; }
   /* The filters as wide as the screen (the table is wider and scrolls) */
   #tab-pb .filters { max-width: 100vw; gap: 6px 8px; }
@@ -397,7 +431,9 @@ tr.chosen .chk::before { content: '☑'; }
   #tab-scores .seg button { padding: 3px 7px; }
   #tab-scores #sl-search { display: none; }
   #tab-scores.finding #sl-search { display: block; width: 100%; }
-  #tab-scores .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The folder's button on its own line with 🔗 at its right */
+  #tab-scores .folderbtn, #tab-stats .folderbtn, #tab-ac .folderbtn { flex: 1 1 calc(100% - 52px); min-width: 0; }
+  #tab-scores .folderbtn { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tab-scores .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
   #tab-scores .lampopts, #tab-scores .lockedopt { display: none; font-size: 13px; }
   #tab-scores.folders-open .lampopts, #tab-scores.folders-open .lockedopt { display: inline; }
@@ -411,7 +447,7 @@ tr.chosen .chk::before { content: '☑'; }
   #tab-stats .seg button { padding: 3px 7px; }
   #tab-stats .extra { display: none; flex-wrap: wrap; gap: 6px 14px; align-items: center; width: 100%; }
   #tab-stats .filters.open .extra { display: flex; }
-  #tab-stats .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-stats .folderbtn { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tab-stats .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
   #tab-stats:not(.folder-view) .folderbtn { display: none; }
   #tab-stats .tree { display: none; }
@@ -423,8 +459,11 @@ tr.chosen .chk::before { content: '☑'; }
   table.stats tr.sec td { font-size: 12px; }
   /* 帯グラフ on a phone: a narrower name, no count column, short shares; as wide as the screen */
   .sbars, .sb-opts { max-width: calc(100vw - 16px); }
-  .sb-opts { font-size: 12px; gap: 6px 10px; }
-  .sb-opts .seg button { padding: 3px 7px; }
+  /* The options on one line: the colors, the length, 逆順 and 右の割合 */
+  .sb-opts { font-size: 12px; gap: 5px; }
+  #tab-stats .sb-opts .seg button { padding: 3px 5px; }
+  .sb-opts input[type=checkbox] { margin: 0 2px 0 0; vertical-align: -2px; }
+  .sb-cols summary { padding: 2px 5px; }
   .sbars { font-size: 12px; }
   .sb-row { gap: 5px; min-height: 26px; }
   .sb-name { width: 4.6em; }
@@ -449,7 +488,7 @@ tr.chosen .chk::before { content: '☑'; }
   #tab-ac .extra label { white-space: normal; }
   #tab-ac .subsummary { padding: 4px 10px; font-size: 12px; }
   #ac-record-short.narrow-only { display: block; }
-  #tab-ac .folderbtn { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-ac .folderbtn { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tab-ac .folderbtn .tw { float: right; color: var(--muted); font-size: 11px; line-height: 20px; }
   #tab-ac .tree { display: none; }
   #tab-ac.folders-open .tree { display: block; max-height: 50vh; }

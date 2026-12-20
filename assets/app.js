@@ -3,7 +3,8 @@
   'use strict';
   var RSM = window.RSM, $ = RSM.$;
   var M = window.RSM_META || {};
-  var TABS = ['scores', 'pb', 'stats', 'ac'];
+  /* The tabs the export has (プレー履歴 is left out when not exported) */
+  var TABS = ['scores', 'pb', 'plays', 'stats', 'ac'].filter(function (t) { return RSM.tabs[t]; });
   var DEFAULT_TAB = 'pb';
 
   /* A phone has the header on one line: 「INFINITAS DJ 名前 2026/12/15 時点」, and a tap on the DJ name copies the INFINITAS ID */
@@ -23,7 +24,8 @@
 
   /* The bar between the folder/period tree and the list: dragged to change the tree's width, kept per tab in the viewer's browser
      (wide screens only; a double click goes back to the first width) */
-  ['sl-tree', 'pb-tree', 'ac-tree'].forEach(function (id) {
+  ['sl-tree', 'pb-tree', 'pl-tree', 'ac-tree'].forEach(function (id) {
+    if (!$(id)) { return; }
     var tree = $(id), key = 'rsm.tree.' + id, bar = document.createElement('div');
     bar.className = 'treesplit';
     bar.title = 'ドラッグで幅を変えます（ダブルクリックで元に戻す）';
@@ -51,6 +53,24 @@
     bar.addEventListener('dblclick', function () { w = 0; apply(0); try { localStorage.removeItem(key); } catch (e) { } });
   });
 
+  /* 曲スコア一覧・統計・AC比較: 🔗 at the right of the filters copies the link to the view shown (the address) */
+  ['scores', 'stats', 'ac'].forEach(function (t) {
+    var filters = $('tab-' + t) && $('tab-' + t).querySelector('.filters');
+    if (!filters) { return; }
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'more pagelink';
+    b.textContent = '🔗';
+    b.title = '今の表示へのリンクをコピー';
+    b.setAttribute('aria-label', '今の表示へのリンクをコピー');
+    b.addEventListener('click', function () {
+      RSM.copyText(location.href, function (ok) {
+        RSM.toast(ok ? 'この表示へのリンクをコピーしました' : 'コピーできませんでした。アドレス欄の URL がこの表示へのリンクです');
+      });
+    });
+    filters.appendChild(b);
+  });
+
   var current = null;
   function route() {
     var parts = decodeURIComponent(location.hash.slice(1)).split('/');
@@ -58,6 +78,8 @@
     /* The first version's address: #2026-11 */
     if (/^\d{4}(-\d{2})?$/.test(tab)) { parts = ['pb', tab]; tab = 'pb'; }
     if (TABS.indexOf(tab) < 0) { tab = DEFAULT_TAB; parts = [tab]; }
+    /* A tab left (the 自己ベスト更新 view of several puts the image viewer back) */
+    if (current && current !== tab && RSM.tabs[current].hide) { RSM.tabs[current].hide(); }
     TABS.forEach(function (t) { $('tab-' + t).hidden = t !== tab; });
     Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) { b.classList.toggle('sel', b.dataset.tab === tab); });
     current = tab;

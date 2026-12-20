@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>INFINITAS スコア DJ KOTOYA C-5037-6153-9723</title>
-<link rel="stylesheet" href="assets/app.css?v=9b62b953c3">
+<link rel="stylesheet" href="assets/app.css?v=ee27b1d325">
 </head>
 <body>
 <header class="head">
@@ -17,8 +17,9 @@
   <button type="button" id="about" class="infobtn" title="このページについて" aria-label="このページについて">i</button>
 </header>
 <nav class="tabs" id="tabs">
-  <button type="button" data-tab="scores">曲スコア一覧</button>
-  <button type="button" data-tab="pb">自己ベスト更新</button>
+  <button type="button" data-tab="scores"><span class="wide-only">曲スコア一覧</span><span class="narrow-only">スコア</span></button>
+  <button type="button" data-tab="pb"><span class="wide-only">自己ベスト更新</span><span class="narrow-only">自己ベスト</span></button>
+  <button type="button" data-tab="plays"><span class="wide-only">プレー履歴</span><span class="narrow-only">履歴</span></button>
   <button type="button" data-tab="stats">統計</button>
   <button type="button" data-tab="ac">AC比較</button>
 </nav>
@@ -94,6 +95,41 @@
   </div>
 </section>
 
+<section id="tab-plays" class="tab" hidden>
+  <div class="filters">
+    <select id="pl-period" class="narrow-only" aria-label="期間"></select>
+    <label><span class="wide-only">種別 </span><select id="pl-side" aria-label="種別"><option value="">すべて</option><option>SP</option><option>DP</option><option value="DB" class="db-only">DB</option></select></label>
+    <button type="button" id="pl-more" class="narrow-only more" aria-expanded="false">絞り込み ▼</button>
+    <button type="button" id="pl-pickmode" class="more" title="タップで行を選び、選んだ分だけのリンクを作ります（PC では Ctrl+クリック・Shift+クリックでも選べます）">選択</button>
+    <div class="extra">
+    <input id="pl-search" type="search" placeholder="曲名・コメントで絞り込み">
+    <label><input type="checkbox" id="pl-img"> 画像のあるプレーだけ</label>
+    <label><input type="checkbox" id="pl-pb"> 自己ベスト更新のプレーだけ</label>
+    <label><input type="checkbox" id="pl-noend"> 途中終了を除く</label>
+    </div>
+  </div>
+  <div id="pl-viewbar" class="viewbar" hidden>
+    <span id="pl-viewtext"></span>
+    <button type="button" id="pl-viewcopy" class="more" hidden><span class="wide-only">リンクをコピー</span><span class="narrow-only">リンクコピー</span></button>
+    <button type="button" id="pl-layout" class="more wide-only" hidden title="一覧とリザルト画像の並べ方を切り替えます">左右に並べる</button>
+    <button type="button" id="pl-viewexit" class="more"><span class="wide-only">すべてのプレーに戻る</span><span class="narrow-only">全件に戻る</span></button>
+  </div>
+  <div class="body">
+    <nav id="pl-tree" class="tree" aria-label="期間"></nav>
+    <section class="listwrap">
+      <table id="pl-list"><thead></thead><tbody></tbody></table>
+      <p id="pl-empty" class="empty" hidden>該当するプレーはありません。</p>
+    </section>
+  </div>
+  <footer id="pl-summary" class="summary"></footer>
+  <div id="pl-selbar" class="selbar" hidden>
+    <span id="pl-selcount"></span>
+    <button type="button" id="pl-selcopy">リンクをコピー</button>
+    <button type="button" id="pl-selshow">選んだ分だけ表示</button>
+    <button type="button" id="pl-selclear">解除</button>
+  </div>
+</section>
+
 <section id="tab-stats" class="tab" hidden>
   <div class="filters">
     <span class="seg" id="st-side"><button type="button" data-v="SP">SP</button><button type="button" data-v="DP">DP</button></span>
@@ -102,7 +138,7 @@
     </span>
     <button type="button" id="st-more" class="more narrow-only" title="割合の分母・縦横の入れ替え">⚙ ▼</button>
     <span class="extra">
-    <label><input type="checkbox" id="st-locked"> 割合の分母に未解禁の譜面を含める</label>
+    <label title="未解禁（LOCKED・未購入）と選曲画面に出ない曲（NOT DISPLAYED）の譜面も、フォルダの件数・譜面数と割合の分母に数えます"><input type="checkbox" id="st-locked"> 未解禁を含める</label>
     <label id="st-transpose-label"><input type="checkbox" id="st-transpose"> 縦横を入れ替える</label>
     </span>
     <button type="button" id="st-folders" class="more narrow-only folderbtn" aria-expanded="false"></button>
@@ -112,10 +148,10 @@
     <section class="listwrap">
       <p id="st-caption" class="caption"></p>
       <div id="st-bopts" class="sb-opts" hidden>
-        <span class="seg" id="st-bcolor"><button type="button" data-v="lamp"><span class="wide-only">クリアランプ</span><span class="narrow-only">クリア</span></button><button type="button" data-v="dj">DJ LEVEL</button></span>
+        <span class="seg" id="st-bcolor"><button type="button" data-v="lamp"><span class="wide-only">クリアランプ</span><span class="narrow-only">クリア</span></button><button type="button" data-v="dj"><span class="wide-only">DJ LEVEL</span><span class="narrow-only">DJ LV</span></button><button type="button" data-v="pair" title="1行にクリアランプと DJ LEVEL の棒を上下に並べます"><span class="wide-only">両方（行ごと）</span><span class="narrow-only">行ごと</span></button><button type="button" data-v="split" title="クリアランプの表の下に DJ LEVEL の表を出します"><span class="wide-only">両方（上下）</span><span class="narrow-only">上下</span></button></span>
         <span class="seg" id="st-blen" title="棒の長さ: 割合（どの行も同じ長さ）か譜面数（合計の行は出しません）"><button type="button" data-v="rate">割合</button><button type="button" data-v="count">譜面数</button></span>
         <label title="行を下から並べます（難易度表の段を難しい順に、など。合計の行は最後のまま）"><input type="checkbox" id="st-breverse"> 逆順</label>
-        <details id="st-bcols" class="sb-cols"><summary title="棒の右に出す割合（PLAYED・「〜以上」・MAX）を選びます（幅が足りないときは減らす）">右の割合 ▼</summary><div id="st-bcols-list"></div></details>
+        <details id="st-bcols" class="sb-cols"><summary title="右の割合: 棒の右に出す割合の列（PLAYED・「〜以上」・MAX）を選びます（幅が足りないときは減らす）"><span class="wide-only">右の割合 </span><span class="narrow-only">列</span>▼</summary><div id="st-bcols-list"></div></details>
       </div>
       <div id="st-bars" class="sbars" hidden></div>
       <table id="st-table" class="stats"></table>
@@ -160,6 +196,7 @@
     AC の EX スコアが空欄の譜面は、そのバージョンでプレーしていない譜面（ランプだけが前作から引き継がれている）です。</footer>
 </section>
 
+<div id="pl-split" class="split" title="ドラッグで一覧と画像の大きさを変えます（ダブルクリックで元に戻す）"></div>
 <div id="pb-split" class="split" title="ドラッグで一覧と画像の大きさを変えます（ダブルクリックで元に戻す）"></div>
 <div id="lightbox" class="lightbox" hidden>
   <div class="lb-bar">
@@ -195,18 +232,20 @@
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
 <noscript><p class="empty">表示には JavaScript が必要です。</p></noscript>
-<script src="data/meta.js?v=be113231a4"></script>
+<script src="data/meta.js?v=4661ddaae6"></script>
 <script src="data/charts.js?v=6b20d96e33"></script>
 <script src="data/scores.js?v=6e0987166c"></script>
 <script src="data/pb.js?v=cc54b0dc17"></script>
+<script src="data/plays.js?v=f5ef8d5d04"></script>
 <script src="data/ac.js?v=68e012513a"></script>
 <script src="data/db.js?v=e6af7beb64"></script>
 <script src="data/tables.js?v=a890315e2b"></script>
-<script src="assets/common.js?v=2685934049"></script>
-<script src="assets/pb.js?v=3b4a18b67c"></script>
-<script src="assets/scores.js?v=121aca1feb"></script>
-<script src="assets/stats.js?v=2994505c09"></script>
-<script src="assets/accompare.js?v=3e1e8acf75"></script>
-<script src="assets/app.js?v=3b812f2c07"></script>
+<script src="assets/common.js?v=fa209f182f"></script>
+<script src="assets/pb.js?v=730cb9a88c"></script>
+<script src="assets/plays.js?v=07bfa528b4"></script>
+<script src="assets/scores.js?v=e03fd6fa66"></script>
+<script src="assets/stats.js?v=5517990881"></script>
+<script src="assets/accompare.js?v=0b1fa6c6c4"></script>
+<script src="assets/app.js?v=acc9468f15"></script>
 </body>
 </html>
