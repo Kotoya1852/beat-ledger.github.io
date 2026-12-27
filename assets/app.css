@@ -343,6 +343,14 @@ tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 #tab-pb.picking .chk, #tab-plays.picking .chk { display: inline-block; width: 1.3em; }
 .chk::before { content: '☐'; }
 tr.chosen .chk::before { content: '☑'; }
+/* The place of a chosen row in the link (the order chosen), over its 🔗 (the row's link, hidden meanwhile) while choosing */
+td[data-n] { position: relative; }
+td[data-n] .link { visibility: hidden; }
+td[data-n]::after {
+  content: attr(data-n); position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  min-width: 1.4em; padding: 0 3px; border-radius: 0.7em; background: var(--accent); color: #fff;
+  font-size: 0.78em; font-weight: 700; line-height: 1.4em; text-align: center; pointer-events: none;
+}
 #tab-pb.picking #pb-list tbody tr, #tab-plays.picking #pl-list tbody tr { user-select: none; }
 #pb-pickmode.on, #pl-pickmode.on { background: var(--select); font-weight: 600; }
 .selbar {
@@ -513,3 +521,54 @@ tr.chosen .chk::before { content: '☑'; }
   .lightbox.docked .lb-image { flex: none; }
   .lightbox.docked .lb-image img { max-height: calc(60vh - 90px); }
 }
+
+/* 表示設定: the columns of a list with a check and ↑ ↓, the options under them */
+.dlg-box.cols { max-height: min(720px, 100% - 16px); }
+.col-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+.dlg-body.text ul.col-notes { margin: 6px 0; padding-left: 18px; }
+.dlg-body.text ul.col-notes li { margin: 0; }
+ul.col-list { list-style: none; margin: 6px 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
+.dlg-body.text ul.col-list li { display: flex; align-items: center; gap: 4px; margin: 0; padding: 1px 6px; border-top: 1px solid var(--line); }
+.dlg-body.text ul.col-list li:first-child { border-top: none; }
+ul.col-list label { flex: 1 1 auto; min-width: 0; padding: 3px 0; }
+ul.col-list button.mv { flex: none; width: 30px; padding: 1px 0; }
+.col-options { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.col-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+/* A score cell: the lamp mark, the EX score right-aligned in its slot and the gap after it */
+.sc { display: inline-flex; align-items: center; white-space: nowrap; }
+.sc .fl { margin-right: 2px; }
+.sc-ex { display: inline-block; min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.sc-gap { display: inline-block; min-width: 3.6em; margin-left: 3px; text-align: left; font-variant-numeric: tabular-nums; color: var(--muted); }
+.sc-gap.up { color: #1e5ac8; }
+.sc-gap.down { color: #c8281e; }
+.still-lamps .fl .bar { animation: none; }
+@media (max-width: 760px) {
+  .sc-ex { min-width: 2.3em; }
+  .sc-gap { min-width: 3em; margin-left: 2px; }
+}
+
+/* Text colors as the client's (ChartColors): the chart types (the chart and Lv columns, the title of a LEGGENDARIA) and the clear marks */
+td.ct-B { color: rgb(60, 160, 30); }
+td.ct-N { color: rgb(25, 125, 225); }
+td.ct-H { color: rgb(200, 140, 0); }
+td.ct-A { color: rgb(220, 30, 40); }
+td.ct-L { color: rgb(125, 25, 140); }
+td.lc-F { color: rgb(120, 120, 120); }
+td.lc-AC { color: rgb(135, 75, 210); }
+td.lc-EC { color: rgb(55, 150, 40); }
+td.lc-NC { color: rgb(30, 110, 230); }
+td.lc-HC { color: rgb(215, 45, 45); }
+td.lc-EX { color: rgb(190, 145, 0); }
+td.lc-FC, td.lc-PFC { color: rgb(0, 155, 165); }
+/* Dragging a heading onto another moves the column (表示設定) */
+th[draggable] { cursor: grab; }
+th.dragging { opacity: .5; }
+th.drop-before { box-shadow: inset 3px 0 0 #1e5ac8; }
+th.drop-after { box-shadow: inset -3px 0 0 #1e5ac8; }
+/* The mark and score columns as narrow as their contents (the rest of a wide table goes to the other columns) */
+td.sc-col, td.mk { width: 1%; white-space: nowrap; }
+td.mk { padding-right: 2px; }
+td.mk .fl { margin-right: 0; }
+/* NOT DISPLAYED: a narrow ! (the explanation on hover / tap), the row on a gray ground */
+.nd { display: inline-block; min-width: 1.2em; padding: 0 3px; border-radius: 3px; background: #8c959f; color: #fff; font-weight: 700; text-align: center; cursor: help; }
+tr.nd-row td { background: #eef0f2; }

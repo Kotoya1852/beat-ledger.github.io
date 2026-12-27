@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>INFINITAS スコア DJ KOTOYA SP六段 C-5037-6153-9723</title>
-<link rel="stylesheet" href="assets/app.css?v=d804a0156f">
+<link rel="stylesheet" href="assets/app.css?v=197bb2b287">
 </head>
 <body>
 <header class="head">
@@ -36,6 +36,7 @@
       <label title="フォルダのクリアランプの横に、フォルダの DJ LEVEL（いちばん低い譜面のもの）を出します"><input type="checkbox" id="sl-dj" checked> DJ LEVEL</label>
       <label title="FAILED・EXHARD・FULLCOMBO のランプを点滅・虹色に光らせます"><input type="checkbox" id="sl-anim" checked> 光らせる</label>
     </span>
+    <button type="button" class="more colbtn" data-cols="scores" title="一覧に出す列とその並び、表示のしかたを選びます"><span class="wide-only">表示設定</span><span class="narrow-only">列</span></button>
     <label class="lockedopt" title="未解禁（LOCKED・未購入）の譜面と、選曲画面に出ない曲（NOT DISPLAYED）の譜面も一覧に出し、フォルダの件数・内訳のグラフにも数えます"><input type="checkbox" id="sl-locked"> <span class="wide-only">未解禁を含める</span><span class="narrow-only">未解禁含む</span></label>
   </div>
   <div class="body">
@@ -60,6 +61,7 @@
     <select id="pb-period" class="narrow-only" aria-label="期間"></select>
     <label><span class="wide-only">種別 </span><select id="pb-side" aria-label="種別"><option value="">すべて</option><option>SP</option><option>DP</option><option value="DB" class="db-only">DB</option></select></label>
     <button type="button" id="pb-more" class="narrow-only more" aria-expanded="false">絞り込み ▼</button>
+    <button type="button" class="more colbtn" data-cols="pb" title="一覧に出す列とその並び、表示のしかたを選びます"><span class="wide-only">表示設定</span><span class="narrow-only">列</span></button>
     <button type="button" id="pb-pickmode" class="more" title="タップで行を選び、選んだ分だけのリンクを作ります（PC では Ctrl+クリック・Shift+クリックでも選べます）">選択</button>
     <div class="extra">
     <input id="pb-search" type="search" placeholder="曲名・コメントで絞り込み">
@@ -101,6 +103,7 @@
     <select id="pl-period" class="narrow-only" aria-label="期間"></select>
     <label><span class="wide-only">種別 </span><select id="pl-side" aria-label="種別"><option value="">すべて</option><option>SP</option><option>DP</option><option value="DB" class="db-only">DB</option></select></label>
     <button type="button" id="pl-more" class="narrow-only more" aria-expanded="false">絞り込み ▼</button>
+    <button type="button" class="more colbtn" data-cols="plays" title="一覧に出す列とその並び、表示のしかたを選びます"><span class="wide-only">表示設定</span><span class="narrow-only">列</span></button>
     <button type="button" id="pl-pickmode" class="more" title="タップで行を選び、選んだ分だけのリンクを作ります（PC では Ctrl+クリック・Shift+クリックでも選べます）">選択</button>
     <div class="extra">
     <input id="pl-search" type="search" placeholder="曲名・コメントで絞り込み">
@@ -171,6 +174,7 @@
     <button type="button" id="ac-find" class="more narrow-only" title="曲名で絞り込み" aria-label="検索">🔍</button>
     <span class="seg" id="ac-view"><button type="button" data-v="list"><span class="wide-only">譜面一覧（左 INF・右 AC）</span><span class="narrow-only">一覧</span></button><button type="button" data-v="cross"><span class="wide-only">ランプ対照表</span><span class="narrow-only">対照表</span></button></span>
     <label class="ac-presetlabel"><span class="wide-only">絞り込み </span><select id="ac-preset"></select></label>
+    <button type="button" class="more colbtn" data-cols="ac" title="一覧に出す列とその並び、表示のしかたを選びます"><span class="wide-only">表示設定</span><span class="narrow-only">列</span></button>
     <button type="button" id="ac-more" class="more narrow-only" title="NO PLAY・未解禁の扱いと、曲数・勝敗の内訳">⚙ ▼</button>
     <span class="extra">
     <label><input type="checkbox" id="ac-played" checked> 片方が NO PLAY の譜面を除く</label>
@@ -213,9 +217,26 @@
   </div>
   <div class="lb-image"><img id="lbImg" alt=""></div>
 </div>
+<div id="colDialog" class="dialog" hidden>
+  <div class="dlg-box small cols">
+    <div class="dlg-bar"><span id="colTitle"></span><button id="colClose" type="button" title="閉じる（Esc）">✕</button></div>
+    <div class="dlg-body text">
+      <div class="col-head"><span class="seg" id="colMode"><button type="button" data-v="pc">PC</button><button type="button" data-v="phone">スマホ</button></span>
+        <span class="note">PC とスマホ（幅の狭い画面）で別に覚えます</span></div>
+      <ul class="col-notes note">
+        <li>チェックした列を出します</li>
+        <li>↑ ↓ で並べ替えます</li>
+        <li>このブラウザに、このページの分だけ覚えます</li>
+      </ul>
+      <ul id="colList" class="col-list"></ul>
+      <div id="colOptions" class="col-options"></div>
+      <div class="col-foot"><button type="button" id="colReset" class="more">この組を初期設定に戻す</button><button type="button" id="colOk" class="more">閉じる</button></div>
+    </div>
+  </div>
+</div>
 <div id="dialog" class="dialog" hidden>
   <div class="dlg-box">
-    <div class="dlg-bar"><span id="dlgTitle"></span><button id="dlgClose" type="button" title="閉じる（Esc）">✕</button></div>
+    <div class="dlg-bar"><span id="dlgTitle"></span><button id="dlgLink" type="button" hidden title="この譜面一覧へのリンクをコピー" aria-label="この譜面一覧へのリンクをコピー">🔗</button><button id="dlgClose" type="button" title="閉じる（Esc）">✕</button></div>
     <div class="dlg-body"><table id="dlgTable"><thead></thead><tbody></tbody></table></div>
   </div>
 </div>
@@ -233,20 +254,20 @@
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
 <noscript><p class="empty">表示には JavaScript が必要です。</p></noscript>
-<script src="data/meta.js?v=a2253f18fa"></script>
+<script src="data/meta.js?v=b89a42712e"></script>
 <script src="data/charts.js?v=6b20d96e33"></script>
-<script src="data/scores.js?v=da56ba9e6d"></script>
-<script src="data/pb.js?v=94bf2d9058"></script>
-<script src="data/plays.js?v=d699138534"></script>
+<script src="data/scores.js?v=2fe2d37d07"></script>
+<script src="data/pb.js?v=5170bb28e3"></script>
+<script src="data/plays.js?v=d799815173"></script>
 <script src="data/ac.js?v=68e012513a"></script>
-<script src="data/db.js?v=e6af7beb64"></script>
+<script src="data/db.js?v=6aa6e41d36"></script>
 <script src="data/tables.js?v=a890315e2b"></script>
-<script src="assets/common.js?v=fa209f182f"></script>
-<script src="assets/pb.js?v=730cb9a88c"></script>
-<script src="assets/plays.js?v=07bfa528b4"></script>
-<script src="assets/scores.js?v=e03fd6fa66"></script>
-<script src="assets/stats.js?v=5517990881"></script>
-<script src="assets/accompare.js?v=0b1fa6c6c4"></script>
-<script src="assets/app.js?v=b47740e405"></script>
+<script src="assets/common.js?v=9d3da939af"></script>
+<script src="assets/pb.js?v=656586ad8b"></script>
+<script src="assets/plays.js?v=7eaecf25e5"></script>
+<script src="assets/scores.js?v=ea064f6978"></script>
+<script src="assets/stats.js?v=301d2463d2"></script>
+<script src="assets/accompare.js?v=3e14fdd989"></script>
+<script src="assets/app.js?v=7daa5f5335"></script>
 </body>
 </html>
