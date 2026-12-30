@@ -1,1 +1,1 @@
-window.RSM_META = {"title":"INFINITAS スコア","app":"Beat Ledger 0.14.1","djName":"KOTOYA","player":"C-5037-6153-9723","lastPlay":"2026/12/28","dans":[["SP",12,"六段"]],"pref":"北海道","sides":["SP","DP","DB"]};
+window.RSM_META = {"title":"INFINITAS スコア","app":"Beat Ledger 0.14.2","djName":"KOTOYA","player":"C-5037-6153-9723","lastPlay":"2026/12/30","dans":[["SP",12,"六段"]],"pref":"北海道","sides":["SP","DP","DB"]};
